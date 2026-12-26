@@ -1,0 +1,19 @@
+# A push with a new $AppVersion in app/beamhost.ps1 becomes a release. The app finds it and updates itself.
+name: release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(grep -oP "^\$AppVersion = '\K[0-9]+\.[0-9]+\.[0-9]+" app/beamhost.ps1)
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v is already out"; exit 0; fi
+          git archive --format=zip --prefix='VedsNG Manager/' -o "VedsNG-Manager-$v.zip" HEAD
+          gh release create "v$v" "VedsNG-Manager-$v.zip" --target "$GITHUB_SHA" --title "VedsNG Manager $v" --notes "$(git log -1 --format=%b | grep -v '^Co-Authored-By' || true)"

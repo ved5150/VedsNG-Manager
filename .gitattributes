@@ -1,0 +1,8 @@
+# keep every file byte for byte (Windows line endings matter to .cmd and .ps1)
+* -text
+# for the GitHub page only: left out of the release zip
+.gitignore export-ignore
+.gitattributes export-ignore
+.github export-ignore
+README.md export-ignore
+tests export-ignore

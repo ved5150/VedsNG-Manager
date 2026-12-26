@@ -1,0 +1,34 @@
+VEDSNG MANAGER: your own BeamNG.drive server, from this PC
+====================================================
+
+START
+  Double-click VedsNG Manager.cmd. A black window and the VedsNG Manager window open. Keep the black one open while you play.
+
+FIRST TIME (the Server tab shows these steps)
+  1. Server program: press Get it. It comes straight from BeamMP.
+  2. BeamMP key: press Get a key, log in with Discord, make a key, paste it. Treat it like a password.
+     Use a new key, not the one your rented server uses.
+  3. Pick a name and a map.
+  4. Let friends in: press Allow. Windows asks once.
+  Then press Start server and send friends the address it shows.
+
+WHERE THINGS ARE
+  Server       start, stop, address for friends, chat, countdown
+  Join friends see which Steam friends have a server going, and join it
+  Live map     cars moving, replay, and drawing pins, time trials, routes, stations and zones
+  Players      kick, ban, mute, message, roles, whitelist
+  Rules        who can join, chat messages, votes, vehicles, on-screen rules, roles
+  Events       best times and your calendar
+  Stats        play time and popular vehicles
+  Mods, Maps   browse, add, turn on and off
+  Plugins      BeamJoy, Nickel, BeamNG.Earth and more
+  Extras       time, weather, gravity (players get a tiny mod)
+  Diagnostics  what is wrong, and the logs
+  Settings     name with colours, limits, Discord messages, key
+
+GOOD TO KNOW
+  - New versions install by themselves when you open the app. If your server is running, press Update now instead.
+  - Closing only the VedsNG Manager window leaves your server running. Close VedsNG Manager, in Settings, stops everything.
+  - Your PC has to stay on, and your upload speed decides how many players and mods it can take.
+  - The data folder holds your key, Discord addresses, mods and players' addresses. Never share it.
+    To give VedsNG Manager to a friend, copy everything except the data folder.

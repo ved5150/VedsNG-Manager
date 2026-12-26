@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<title>VedsNG Manager</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%23ead2a0'/%3E%3Cpath d='M13 36C13 27 28 27 28 20S15 14 17 4' fill='none' stroke='%230a0a0a' stroke-width='6'/%3E%3Cpath d='M13 36C13 27 28 27 28 20S15 14 17 4' fill='none' stroke='%23ead2a0' stroke-width='1.2' stroke-dasharray='3 3'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#000000; --bg2:#0a0a0a; --panel:#121212; --panel2:#222222; --line:#2a2a2a; --line2:#6e6e6e;
+  --text:#f5f3ee; --muted:#b3b1ab; --y:#ead2a0; --green:#7ee0a6; --red:#ff8a7c; --orange:#f5b36e; --blue:#a9d6ec;
+  --head:"Sitka Display","Sitka Text",Georgia,serif; --body:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; --mono:"Cascadia Mono","Consolas",monospace;
+}
+*{box-sizing:border-box}
+html{font-size:15px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+[hidden]{display:none!important}
+header{flex:none;display:flex;align-items:center;gap:14px;padding:16px 24px 12px;background:var(--bg2);flex-wrap:wrap}
+.logo{width:42px;height:42px;flex:none}
+h1{margin:0;font-family:var(--head);font-size:2rem;font-weight:400;letter-spacing:-.015em;line-height:1}
+.status{display:flex;align-items:center;gap:9px;margin-left:14px;color:var(--muted);min-width:0}
+.status b{color:var(--text);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:#8a8882;flex:none}
+.dot.running{background:var(--green)} .dot.starting,.dot.stopping{background:var(--y)}
+.sp{flex:1}
+.btn{background:var(--panel2);border:1px solid var(--line2);border-radius:99px;padding:8px 17px;transition:background .15s,border-color .15s;font-weight:600;font-size:.9rem;white-space:nowrap}
+.btn:hover{border-color:var(--y)}
+.btn.y{background:var(--y);border-color:var(--y);color:#17130a} .btn.y:hover{background:#f8e6bf}
+.btn.red{color:var(--red)} .btn.red:hover{border-color:var(--red)}
+.btn.big{padding:11px 24px;font-size:1rem}
+.btn:disabled{opacity:.5;cursor:default;border-color:var(--line2)}
+.link{background:none;border:0;padding:0;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+nav{flex:none;display:flex;gap:2px;padding:0 18px 12px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;background:var(--bg2);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;border-radius:99px;padding:7px 14px;font-weight:600;font-size:.95rem;transition:background .15s;color:var(--muted);white-space:nowrap}
+nav button:hover{color:var(--text)} nav button[aria-selected=true]{color:var(--y);background:var(--panel2)}
+main{flex:1;min-height:0;overflow:auto;padding:18px 22px 26px}
+section{max-width:1400px;margin:0 auto}
+.note{color:var(--muted);font-size:.88rem;line-height:1.5}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid color-mix(in srgb,var(--y) 55%,var(--line2));border-radius:6px;padding:11px 14px;margin-bottom:12px;line-height:1.45}
+.bar.bad{border-color:var(--red)} .bar span{flex:1;min-width:200px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+h2{font-family:var(--head);font-size:1.5rem;letter-spacing:-.01em;line-height:1.2;margin:0 0 12px;font-weight:400} h2 small{font-family:var(--body);font-size:.85rem;color:var(--muted);font-weight:400;margin-left:6px}
+input[type=text],input[type=password],input[type=number],input[type=search],input[type=datetime-local],select,textarea{background:var(--bg);border:1px solid var(--line2);border-radius:6px;padding:8px 11px;min-width:0}
+input::placeholder{color:#9a9892}
+input[type=checkbox],input[type=radio]{accent-color:var(--y);width:17px;height:17px;flex:none;margin:0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* setup */
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.steps li:first-child{border-top:0}
+.num{line-height:1;width:30px;height:30px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font-family:var(--head);color:var(--muted)}
+.ok .num{background:var(--green);border-color:var(--green);color:#0c1a12}
+.steps b{display:block;margin-bottom:2px}
+/* server */
+.two{display:grid;grid-template-columns:minmax(330px,5fr) 7fr;gap:16px;align-items:start}
+.stack{display:grid;gap:16px}
+.hero{padding:0;overflow:hidden}
+.pic{height:270px;background:#222222 center/cover;display:flex;align-items:flex-end}
+.pic div{width:100%;padding:70px 20px 16px;background:linear-gradient(transparent,#050505f2)}
+.pic strong{font-family:var(--head);font-weight:400;font-size:2.3rem;letter-spacing:-.02em;display:block;overflow-wrap:anywhere;line-height:1.1}
+.facts{padding:16px 20px 18px;display:grid;gap:11px}
+.addr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.addr code{font-family:var(--mono);font-size:1.05rem;overflow-wrap:anywhere}
+.addr .note{grid-column:1/-1}
+.pl{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.pl:first-child{border-top:0} .pl b{flex:1;overflow-wrap:anywhere;font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:99px;overflow:hidden}
+.seg button{background:var(--bg2);border:0;padding:7px 14px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line2)} .seg button[aria-pressed=true]{background:var(--panel2);color:var(--y)}
+.log{height:min(52vh,480px);overflow:auto;background:#050505;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-family:var(--mono);font-size:.82rem;line-height:1.55;overflow-wrap:anywhere;margin:12px 0}
+.log i{font-style:normal;color:#9a9892;margin-right:8px} .log .error{color:var(--red)} .log .warn{color:var(--orange)} .log .chat{color:var(--text)} .log .info{color:#cfcdc7}
+.say{display:flex;gap:8px;flex-wrap:wrap} .say input{flex:1 1 180px}
+/* mods, maps */
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.mod{background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;padding:14px;gap:8px}
+.mod .top{display:flex;gap:12px}
+.th{width:72px;height:72px;border-radius:6px;object-fit:cover;background:var(--panel2);flex:none}
+.mod h3,.map h3{margin:0;font-size:1rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.mod p{margin:0;font-size:.88rem;line-height:1.45;color:#d8d6d0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mod .end{margin-top:auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.item{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.item .th{width:48px;height:48px} .item .nm{flex:1;min-width:0;overflow-wrap:anywhere} .item.off .nm,.item.off .th{opacity:.6}
+.tgl{width:44px;height:24px;border-radius:12px;border:1px solid var(--line2);background:var(--bg);position:relative;flex:none;padding:0}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:left .12s}
+.tgl[aria-checked=true]{background:var(--y);border-color:var(--y)} .tgl[aria-checked=true]::after{left:23px;background:#17130a}
+.map{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.map img,.map .none{width:100%;aspect-ratio:16/9;object-fit:cover;background:var(--panel2);display:block}
+.map .in{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:1}
+.map.on{border-color:var(--y);box-shadow:0 0 0 1px var(--y)}
+.empty{padding:44px 20px;text-align:center;color:var(--muted);line-height:1.6}
+.pager{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:18px}
+/* settings */
+.form{display:grid;gap:14px;max-width:760px}
+.form label{display:grid;gap:5px;font-weight:600;font-size:.92rem} .form label .note{font-weight:400}
+.form .ck{display:flex;gap:10px;align-items:flex-start} .form .ck span{display:grid;gap:2px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:9px} legend{font-weight:600;font-size:.92rem;margin-bottom:7px;padding:0}
+/* more tabs */
+h3.sub{margin:4px 0 0;font-size:.95rem;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:16px;align-items:start}
+.form textarea{min-height:84px;resize:vertical;font:inherit}
+.form.fit,.fit{max-width:none}
+.line{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;font-size:.92rem} .line input[type=number]{width:84px} .line input[type=text]{flex:1;min-width:160px}
+.sub2{display:grid;gap:10px;padding:0 0 4px 27px}
+.savebar{position:sticky;bottom:-26px;background:var(--bg);padding:12px 0 14px;margin-top:4px;z-index:2}
+.tag{display:inline-block;border:1px solid currentColor;border-radius:4px;padding:0 6px;font-size:.78rem;font-weight:600}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:10px;padding:20px 22px;width:min(620px,94vw);max-height:90vh;overflow:auto} dialog::backdrop{background:#0009}
+dialog h2{margin-bottom:4px;overflow-wrap:anywhere}
+.mapbox{display:grid;grid-template-columns:1fr 330px;gap:16px;align-items:start}
+.cwrap{position:relative;height:min(66vh,760px);min-height:340px;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:#050505}
+#cv{width:100%;height:100%;display:block;cursor:grab;touch-action:none} #cv.pick{cursor:crosshair}
+.zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px} .zoom .btn{padding:6px 11px}
+.hint{position:absolute;left:10px;top:10px;right:120px;background:#000000e6;border:1px solid var(--y);border-radius:6px;padding:8px 12px;font-size:.88rem;width:fit-content}
+.replay{margin-top:10px} .replay input[type=range]{flex:1;min-width:160px;accent-color:var(--y)}
+table{border-collapse:collapse;width:100%;font-size:.9rem} th{text-align:left;color:var(--muted);font-weight:600} th,td{padding:7px 10px 7px 0;border-top:1px solid var(--line);vertical-align:top} tr:first-child th{border-top:0} td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.meter{height:8px;border-radius:0 4px 4px 0;background:var(--y);min-width:2px}
+.sw{width:26px;height:26px;border-radius:5px;border:1px solid var(--line2);padding:0;display:inline-grid;place-items:center;font-weight:700;background:var(--panel2);font-size:.85rem}
+.preview{background:#050505;border:1px solid var(--line);border-radius:6px;padding:9px 12px;overflow-wrap:anywhere;font-weight:400}
+.chk{display:grid;grid-template-columns:26px 150px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere} .chk:first-child{border-top:0}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px;max-height:190px;overflow:auto;padding:4px}
+@media(max-width:900px){.mapbox{grid-template-columns:1fr} .chk{grid-template-columns:26px 1fr} .chk span:last-child{grid-column:2}}
+#jobs{position:fixed;right:18px;bottom:18px;width:310px;display:grid;gap:8px;z-index:5}
+.job{background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:11px 13px;box-shadow:0 8px 26px #0009;font-size:.88rem;line-height:1.4}
+.job b{display:block;overflow-wrap:anywhere} .job.failed b{color:var(--red)} .job.done b{color:var(--green)}
+.job progress{width:100%;height:6px;accent-color:var(--y);margin-top:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--text);color:#0a0a0a;padding:11px 18px;border-radius:8px;max-width:min(640px,90vw);z-index:9;font-weight:600;line-height:1.4}
+#toast.bad{background:var(--red);color:#1c0502}
+#drop{position:fixed;inset:0;background:#000000ee;border:5px dashed var(--y);display:grid;place-items:center;font-family:var(--head);font-size:1.8rem;z-index:8;text-align:center}
+::-webkit-scrollbar{width:11px;height:11px} ::-webkit-scrollbar-thumb{background:#6e6e6e;border-radius:6px}
+@media(max-width:900px){.two{grid-template-columns:1fr} header{flex-wrap:wrap;padding:12px 16px} main{padding:14px 16px 24px} .status{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#ead2a0"/><path d="M13 36C13 27 28 27 28 20S15 14 17 4" fill="none" stroke="#0a0a0a" stroke-width="6"/><path d="M13 36C13 27 28 27 28 20S15 14 17 4" fill="none" stroke="#ead2a0" stroke-width="1.2" stroke-dasharray="3 3"/></svg>
+  <h1>VedsNG Manager</h1>
+  <div class="status" role="status"><span class="dot" id="dot"></span><span id="stext">Connecting...</span></div>
+  <div class="sp"></div>
+  <button class="btn y big" id="game">Start game</button>
+  <button class="btn" id="restart" hidden>Restart</button>
+  <button class="btn y big" id="power" disabled>Start server</button>
+</header>
+<nav role="tablist" id="nav">
+  <button role="tab" data-v="server">Server</button>
+  <button role="tab" data-v="friends">Join friends</button>
+  <button role="tab" data-v="map">Live map</button>
+  <button role="tab" data-v="players">Players</button>
+  <button role="tab" data-v="rules">Rules</button>
+  <button role="tab" data-v="events">Events</button>
+  <button role="tab" data-v="stats">Stats</button>
+  <button role="tab" data-v="mods">Mods</button>
+  <button role="tab" data-v="maps">Maps</button>
+  <button role="tab" data-v="plugins">Plugins</button>
+  <button role="tab" data-v="extras">Extras</button>
+  <button role="tab" data-v="checks">Diagnostics</button>
+  <button role="tab" data-v="settings">Settings</button>
+</nav>
+<main>
+  <div id="bars"></div>
+
+  <section id="v-friends" hidden>
+    <div class="cards">
+      <div class="card"><div class="tools"><h2 style="margin:0">Friends' servers</h2><span class="sp"></span><button class="btn" id="steamfind">Look again</button></div><div id="steamlist" aria-live="polite"></div></div>
+      <div class="card"><h2>Let friends join you</h2>
+        <label class="line"><input type="checkbox" id="steamshare">Show my server to my Steam friends</label>
+        <p class="note" style="margin:8px 0 0">Your server then shows up in this same list for friends who have this app. Joining needs your home internet address, so their app gets it. It works while your server and BeamNG are both running.</p>
+        <p class="note" id="sharenow" style="margin:12px 0 0;color:var(--text)"></p></div>
+    </div>
+  </section>
+
+  <section id="v-server">
+    <div class="card" id="setup" hidden style="margin-bottom:16px">
+      <h2>Get your server ready</h2>
+      <ol class="steps">
+        <li id="s-prog"><span class="num">1</span><div><b>Server program</b><span class="note">The free, official BeamMP server, straight from BeamMP.</span></div><button class="btn" data-act="getserver">Get it</button></li>
+        <li id="s-key"><span class="num">2</span><div><b>BeamMP key</b><span class="note">Free with a Discord login. Make a key on BeamMP's site, copy it and paste it here. Treat it like a password.</span></div><div class="row keyrow"></div></li>
+        <li id="s-name"><span class="num">3</span><div><b>Name, map and players</b><span class="note" id="s-sum"></span></div><button class="btn" data-go="settings">Change</button></li>
+        <li id="s-fw"><span class="num">4</span><div><b>Let friends in</b><span class="note">Windows asks once for your OK. This opens only this server's port, only for this program.</span></div><button class="btn" data-act="firewall">Allow</button></li>
+      </ol>
+    </div>
+    <div class="two">
+      <div class="stack">
+        <div class="card hero"><div class="pic" id="pic"><div><strong id="sname"></strong><span id="smap"></span></div></div><div class="facts" id="facts"></div></div>
+        <div class="card"><h2>Players <small id="pcount"></small></h2><div id="players"></div></div>
+      </div>
+      <div class="card">
+        <div class="seg" id="logpick"><button data-l="chat" aria-pressed="true">Chat</button><button data-l="all" aria-pressed="false">Full log</button></div>
+        <div class="log" id="log" tabindex="0" aria-label="Server messages"></div>
+        <form class="say" id="say"><input type="text" id="saytext" maxlength="300" placeholder="Message to everyone on the server" aria-label="Message to everyone on the server"><button class="btn">Send</button><button class="btn" type="button" id="countdown">Countdown</button></form>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-map" hidden>
+    <div class="tools">
+      <span class="note" id="mapinfo"></span><span class="sp"></span>
+      <span class="note">Add:</span>
+      <button class="btn" data-draw="pin">Pin</button><button class="btn" data-draw="trial">Time trial</button><button class="btn" data-draw="route">Route</button><button class="btn" data-draw="station">Station</button><button class="btn" data-draw="zone">Zone</button>
+      <button class="btn" data-draw="gps">Guide everyone here</button>
+      <div class="seg" id="unitpick"><button data-unit="kmh">km/h</button><button data-unit="mph">mph</button></div>
+    </div>
+    <div class="mapbox">
+      <div>
+        <div class="cwrap"><canvas id="cv" tabindex="0" role="application" aria-label="Live map. Arrow keys move it, plus and minus zoom. While adding something, Enter places a point in the middle."></canvas>
+          <div class="hint" id="hint" role="status" hidden></div>
+          <div class="zoom"><button class="btn" data-zoom="1.5" aria-label="Zoom in">+</button><button class="btn" data-zoom="0.667" aria-label="Zoom out">-</button><button class="btn" data-zoom="0">Whole map</button></div></div>
+        <div class="row replay"><button class="btn" id="pause">Pause</button><input type="range" id="scrub" min="0" max="0" step="0.1" value="0" aria-label="Replay position" disabled><span class="note" id="when">Live</span>
+          <div class="seg" id="speedpick"><button data-speed="1" aria-pressed="true">1x</button><button data-speed="2" aria-pressed="false">2x</button><button data-speed="4" aria-pressed="false">4x</button><button data-speed="8" aria-pressed="false">8x</button></div><button class="btn" id="golive" hidden>Back to live</button></div>
+        <p class="note">Replay covers the last 10 minutes this window was open. Click a car to manage its driver.</p>
+      </div>
+      <div class="stack">
+        <form class="card form" id="evform" hidden>
+          <h2 style="margin:0" id="evtitle"></h2>
+          <label>Name<input type="text" name="name" maxlength="60" required></label>
+          <label data-for="trial route station">Size of each point, in metres<input type="number" name="radius" min="3" max="100" value="10"></label>
+          <label class="ck" data-for="trial"><input type="checkbox" name="loop"><span>Circuit<span class="note">The start is also the finish.</span></span></label>
+          <label data-for="trial">Laps on a circuit<input type="number" name="laps" min="1" max="50" value="1"></label>
+          <label class="ck" data-for="route"><input type="checkbox" name="mustStop"><span>Drivers must stop at every point</span></label>
+          <label data-for="station">What it does<select name="gives"><option value="both">Refuel and repair</option><option value="fuel">Refuel</option><option value="repair">Repair</option></select><span class="note">Works after stopping for 3 seconds. Needs Extras to be on.</span></label>
+          <label data-for="zone">Kind of zone<select name="zone"><option value="closed">Nobody may enter</option><option value="speed">Speed limit</option></select></label>
+          <label data-for="zone" id="evlimit">Limit in km/h<input type="number" name="limit" min="5" max="300" value="50"></label>
+          <label data-for="zone">Seconds to leave or slow down<input type="number" name="grace" min="0" max="120" value="10"></label>
+          <label data-for="zone">Remove the car after this many warnings<input type="number" name="removeAfter" min="0" max="20" value="0"><span class="note">0 only warns. Staff are left alone.</span></label>
+          <p class="note" style="margin:0" id="evpoints"></p>
+          <div class="row"><button class="btn y">Save</button><button class="btn" type="button" data-ev="undo">Undo point</button><button class="btn" type="button" data-ev="cancel">Cancel</button><button class="btn red" type="button" data-ev="delete">Delete</button></div>
+        </form>
+        <div class="card"><h2>On this map</h2><div id="evlist"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-players" hidden>
+    <div class="tools">
+      <div class="seg" id="pfpick"><button data-pf="all" aria-pressed="true">Everyone</button><button data-pf="on" aria-pressed="false">Here now</button><button data-pf="white" aria-pressed="false">Whitelist</button><button data-pf="ban" aria-pressed="false">Banned</button></div>
+      <input type="search" id="pq" placeholder="Search by name or address" aria-label="Search by name or address">
+      <select id="psort" aria-label="Order"><option value="last">Last seen</option><option value="seconds">Time played</option><option value="name">Name</option></select>
+      <span class="sp"></span><span class="note" id="pnote"></span>
+    </div>
+    <div id="plist"></div>
+    <form class="card form fit" id="byname" style="margin-top:16px"><h2 style="margin:0">Ban or whitelist by name</h2>
+      <label>Player names, one per line<textarea name="name" required></textarea><span class="note">Paste a whole list here to bring bans or a whitelist over from another server.</span></label>
+      <div class="line"><button class="btn" name="go" value="white">Add to whitelist</button><button class="btn red" name="go" value="ban">Ban</button><select name="minutes" aria-label="Ban length" class="durs"></select><input type="text" name="reason" maxlength="200" placeholder="Reason, shown to the player" aria-label="Reason"></div>
+      <p class="note" style="margin:0">Who may join at all is set under Rules.</p></form>
+  </section>
+
+  <section id="v-rules" hidden>
+    <form id="rules"><div class="cards">
+      <div class="card form fit"><h2 style="margin:0">Who can join</h2>
+        <label>Guests, who have no BeamMP account<select name="joining.guests"><option value="play">Can play</option><option value="watch">Can only watch</option><option value="block">Cannot join</option></select></label>
+        <label class="ck"><input type="checkbox" name="joining.whitelist"><span>Only players on the whitelist<span class="note">Pick them under Players. Roles can be let past it.</span></span></label>
+        <label class="ck"><input type="checkbox" name="joining.queue.on"><span>Queue<span class="note">When it is busy, new players watch until it is their turn.</span></span></label>
+        <div class="sub2 line"><span>Drivers at the same time</span><input type="number" name="joining.queue.slots" min="1" max="100" aria-label="Drivers at the same time"></div>
+        <label class="ck"><input type="checkbox" name="joining.reserved.on"><span>Keep the last places for members<span class="note">Members are players with a role that skips the queue.</span></span></label>
+        <div class="sub2"><div class="line"><span>Open to everyone up to</span><input type="number" name="joining.reserved.open" min="1" max="100" aria-label="Open to everyone up to"><span>players</span></div><input type="text" name="joining.reserved.text" maxlength="200" aria-label="Message to players who are turned away"></div>
+        <label class="ck"><input type="checkbox" name="joining.afk.on"><span>Kick players who are away</span></label>
+        <div class="sub2"><div class="line"><span>After</span><input type="number" name="joining.afk.minutes" min="1" max="240" aria-label="Minutes away"><span>minutes</span></div><label class="ck"><input type="checkbox" name="joining.afk.onlyFull"><span>Only when the server is full</span></label></div>
+      </div>
+      <div class="card form fit"><h2 style="margin:0">Chat</h2>
+        <label class="ck"><input type="checkbox" name="chat.welcome.on"><span>Welcome each player</span></label>
+        <div class="sub2"><input type="text" name="chat.welcome.text" maxlength="300" aria-label="Welcome message"><span class="note">{player} is their name, {players} is how many are here.</span></div>
+        <label class="ck"><input type="checkbox" name="chat.joinLeave.on"><span>Say who joins and leaves</span></label>
+        <div class="sub2"><input type="text" name="chat.joinLeave.join" maxlength="200" aria-label="Join message"><input type="text" name="chat.joinLeave.leave" maxlength="200" aria-label="Leave message"></div>
+        <label class="ck"><input type="checkbox" name="chat.announce.on"><span>Announcements</span></label>
+        <div class="sub2"><div class="line"><span>One every</span><input type="number" name="chat.announce.every" min="1" max="240" aria-label="Minutes between announcements"><span>minutes</span></div><textarea name="chat.announce.lines" aria-label="Announcements, one per line" placeholder="One per line"></textarea></div>
+        <label class="ck"><input type="checkbox" name="chat.commands.on"><span>Chat commands<span class="note">Everyone: help, pm. Staff, by role: kick, mute, unmute, ban, time, weather.</span></span></label>
+        <div class="sub2 line"><span>Start them with</span><input type="text" name="chat.commands.prefix" maxlength="3" style="flex:none;width:70px;min-width:0" aria-label="Command sign"></div>
+      </div>
+      <div class="card form fit"><h2 style="margin:0">Votes</h2>
+        <label class="ck"><input type="checkbox" name="votes.kick.on"><span>Players can vote to kick<span class="note">/votekick name, then /yes</span></span></label>
+        <div class="sub2"><div class="line"><input type="number" name="votes.kick.percent" min="1" max="100" aria-label="Percent needed to kick"><span>percent must agree, at least</span><input type="number" name="votes.kick.min" min="2" max="50" aria-label="Fewest votes to kick"><span>votes</span></div><div class="line"><span>Within</span><input type="number" name="votes.kick.seconds" min="15" max="600" aria-label="Seconds to vote on a kick"><span>seconds. Then banned for</span><input type="number" name="votes.kick.ban" min="0" max="10080" aria-label="Minutes banned after a vote"><span>minutes</span></div></div>
+        <label class="ck"><input type="checkbox" name="votes.map.on"><span>Players can vote for a map<span class="note">/votemap name, then /yes. The server restarts on the new map.</span></span></label>
+        <div class="sub2"><div class="line"><input type="number" name="votes.map.percent" min="1" max="100" aria-label="Percent needed for a map"><span>percent must agree, at least</span><input type="number" name="votes.map.min" min="2" max="50" aria-label="Fewest votes for a map"><span>votes, within</span><input type="number" name="votes.map.seconds" min="15" max="600" aria-label="Seconds to vote on a map"><span>seconds</span></div><span class="note">Maps they can pick. None ticked means all of them.</span><div class="picks" id="onlymaps"></div></div>
+      </div>
+      <div class="card form fit"><h2 style="margin:0">Vehicles</h2>
+        <label class="ck"><input type="checkbox" name="vehicles.on"><span>Use vehicle rules</span></label>
+        <label>Vehicles per player<input type="number" name="vehicles.max" min="0" max="50"><span class="note">0 uses the server's own limit.</span></label>
+        <label class="ck"><input type="checkbox" name="vehicles.trailers"><span>Block trailers</span></label>
+        <label class="ck"><input type="checkbox" name="vehicles.props"><span>Block props<span class="note">Ramps, cones, cannons and the like.</span></span></label>
+        <label>Blocked vehicles and parts, one per line<textarea name="vehicles.blocked"></textarea><span class="note">Use the game's own names, like covet, or part of a part's name.</span></label>
+        <div class="line"><input type="text" id="kindadd" list="kindlist" placeholder="Find a vehicle" aria-label="Find a vehicle to block"><datalist id="kindlist"></datalist><button class="btn" type="button" id="kindgo">Block it</button></div>
+      </div>
+      <div class="card form fit"><h2 style="margin:0">On the screen</h2>
+        <label class="ck"><input type="checkbox" name="screen.messages"><span>Show server messages on the screen, not only in chat</span></label>
+        <label class="ck"><input type="checkbox" name="screen.rules.on"><span>Show the rules when somebody joins</span></label>
+        <div class="sub2"><input type="text" name="screen.rules.title" maxlength="60" aria-label="Title of the rules"><textarea name="screen.rules.text" maxlength="2000" aria-label="The rules" placeholder="Your rules"></textarea><label class="ck"><input type="checkbox" name="screen.rules.must"><span>No driving until they agree</span></label></div>
+      </div>
+      <div class="card"><h2>Roles</h2><div id="roles"></div><div class="row" style="margin-top:12px"><button class="btn" type="button" data-role="">New role</button><span class="note">Give roles to people under Players.</span></div></div>
+    </div>
+    <div class="savebar row"><button class="btn y">Save rules</button><span class="note" role="status">Rules apply right away, also while the server runs.</span></div></form>
+  </section>
+
+  <section id="v-events" hidden><div class="cards">
+    <div class="stack" id="times"></div>
+    <div class="card"><h2>Planned</h2><div id="planned"></div>
+      <form class="form" id="planform" style="margin-top:14px"><label>What<input type="text" name="title" maxlength="80" required></label><label>When<input type="datetime-local" name="at" required></label><label>More about it<input type="text" name="text" maxlength="300"></label><div class="row"><button class="btn y">Add</button><span class="note">Players on the server get a reminder 15 minutes before.</span></div></form></div>
+  </div></section>
+
+  <section id="v-stats" hidden><p class="note" style="margin:0 0 14px" id="statsum"></p><div class="cards"><div class="card"><h2>Most time on the server</h2><div id="st-time"></div></div><div class="card"><h2>Popular vehicles</h2><div id="st-cars"></div></div></div></section>
+
+  <section id="v-plugins" hidden>
+    <div class="bar"><span>Plugins are programs by other people that run on this PC with your server. Only add ones you trust. Stop the server before adding or removing one.</span><button class="btn" id="addplug">Add a zip</button><input type="file" id="plugfile" accept=".zip" hidden></div>
+    <div class="card" style="margin-bottom:16px"><h2>Installed</h2><div id="pluglist"></div></div>
+    <div class="tools"><h2 style="margin:0">Get plugins</h2><span class="sp"></span><input type="search" id="plugq" placeholder="Search plugins" aria-label="Search plugins"></div>
+    <div class="grid" id="plugcat"></div>
+  </section>
+
+  <section id="v-extras" hidden>
+    <form class="card form" id="world"><h2 style="margin:0">Extras</h2>
+      <label class="ck"><input type="checkbox" name="on"><span>Turn on Extras<span class="note">Players get a tiny VedsNG Manager mod when they join. It is needed for everything here, for stations on the map, and for moving or freezing a car.</span></span></label>
+      <div class="nums"><label>Time of day<select name="hour" id="hours"></select></label><label>Minutes in a full day<input type="number" name="dayMinutes" min="1" max="1440"></label></div>
+      <label class="ck"><input type="checkbox" name="play"><span>Let the clock run</span></label>
+      <div class="nums"><label>Weather<select name="weather"><option value="">Leave it alone</option><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="foggy">Foggy</option><option value="rain">Rain</option><option value="storm">Storm</option></select></label>
+      <label>Gravity<select name="gravity"><option value="-9.81">Normal</option><option value="-4.9">Half</option><option value="-3.7">Mars</option><option value="-1.62">Moon</option><option value="-14.7">One and a half</option><option value="0">None</option></select></label></div>
+      <label class="ck"><input type="checkbox" name="hideNames"><span>Hide the names over cars</span></label>
+      <p class="note" style="margin:0">Roles can show a tag over the car. That is set for each role under Rules.</p>
+      <div class="row"><button class="btn y">Save</button><span class="note">Turning Extras on or off reaches players the next time they join.</span></div></form>
+  </section>
+
+  <section id="v-checks" hidden><div class="stack">
+    <div class="card"><h2>Checks</h2><div id="checks"></div><div class="row" style="margin-top:14px"><button class="btn" id="recheck">Check again</button><button class="btn" id="copyrep">Copy report</button><button class="btn" id="saverep">Save everything as a zip</button><span class="note">Your key and Discord addresses are left out.</span></div></div>
+    <div class="card"><div class="tools" style="margin:0"><select id="lw" aria-label="Which log"><option value="server">Server log</option><option value="before">Server log before that</option><option value="app">VedsNG Manager log</option><option value="config">Settings file</option></select><input type="search" id="lq" placeholder="Search in it" aria-label="Search in the log"><label class="line"><input type="checkbox" id="lb">Errors and warnings only</label><span class="sp"></span><button class="btn" id="lr">Refresh</button></div><div class="log" id="logview" tabindex="0" aria-label="Log"></div></div>
+  </div></section>
+
+  <section id="v-mods" hidden>
+    <div class="tools">
+      <div class="seg" id="modpick"><button data-m="mine" aria-pressed="true">On your server</button><button data-m="get" aria-pressed="false">Get mods</button></div>
+      <span class="note" id="modsum"></span><span class="sp"></span>
+      <button class="btn" id="addfile">Add a zip</button><button class="btn" data-open="mods">Open mods folder</button><button class="btn" id="alloff" hidden>Turn all off</button><button class="btn" id="allon" hidden>Turn all on</button><button class="btn red" id="delall">Remove all</button>
+      <input type="file" id="file" accept=".zip" multiple hidden>
+    </div>
+    <div id="found"></div>
+    <div id="clash"></div>
+    <div id="m-mine"></div>
+    <div id="m-get" hidden>
+      <div class="tools">
+        <select id="cat" aria-label="Kind of mod"><option value="all">All mods</option><option value="vehicles">Vehicles</option><option value="land">Land vehicles</option><option value="maps">Maps</option><option value="skins">Skins</option><option value="parts">Parts and add-ons</option><option value="automation">Automation cars</option><option value="tracks">Track Builder tracks</option><option value="sounds">Sounds</option><option value="plates">License plates</option></select>
+        <select id="order" aria-label="Order"><option value="downloads">Most downloaded</option><option value="rating">Top rated</option><option value="newest">Newest</option><option value="updated">Recently updated</option></select>
+        <span class="sp"></span>
+        <form class="row" id="find"><input type="search" id="findtext" placeholder="Search on BeamNG.com" aria-label="Search on BeamNG.com"><button class="btn">Search</button></form>
+      </div>
+      <p class="note" style="margin:0 0 14px">Search opens BeamNG's site in your browser. Mods you download there show up here by themselves.</p>
+      <div class="grid" id="cards"></div>
+      <div class="pager" id="pager"></div>
+    </div>
+  </section>
+
+  <section id="v-maps" hidden><p class="note" style="margin:0 0 14px">Maps from mods you added are listed first. To get more, open Mods and choose Maps.</p><div class="grid" id="maps"></div>
+    <form class="card form" id="ownmap" style="margin-top:16px"><h2 style="margin:0">Map not listed?</h2><label>Its folder name or path<input type="text" name="path" maxlength="120" required placeholder="/levels/beamng_earth/info.json"><span class="note">VedsNG Manager cannot check a map you type in. Every player needs to have it.</span></label><div class="row"><button class="btn">Use this map</button></div></form></section>
+
+  <section id="v-settings" hidden>
+    <div class="stack" style="max-width:800px">
+      <form class="card form" id="form">
+        <h2 style="margin:0">Your server</h2>
+        <label>Name<input type="text" name="name" maxlength="250" required></label>
+        <label>Description<input type="text" name="description" maxlength="1000"></label>
+        <div><div class="row" id="inks" style="gap:5px" role="group" aria-label="Colours and styles for the name and description"></div><div class="preview" id="inkshow" style="margin-top:8px" aria-label="How it looks in BeamMP"></div></div>
+        <label>Map<select name="map" id="mapsel"></select></label>
+        <div class="nums"><label>Player limit<input type="number" name="maxPlayers" min="1" max="100" required></label><label>Cars per player<input type="number" name="maxCars" min="1" max="50" required></label><label>Port<input type="number" name="port" min="1024" max="65535" required></label></div>
+        <fieldset><legend>Who can find it</legend>
+          <label class="ck"><input type="radio" name="private" value="1"><span>Private<span class="note">Not in BeamMP's server list. Friends join with your address.</span></span></label>
+          <label class="ck"><input type="radio" name="private" value="0"><span>Public<span class="note">Anyone can find and join it in BeamMP's server list.</span></span></label>
+        </fieldset>
+        <label class="ck"><input type="checkbox" name="info"><span>Let websites and tools ask for the server's details<span class="note">Its name, map and players, without joining. This is BeamMP's information packet.</span></span></label>
+        <label class="ck"><input type="checkbox" name="router"><span>Open the port on my router<span class="note">Only while your server runs. Needed for friends outside your home.</span></span></label>
+        <label>Tags<input type="text" name="tags" maxlength="200"><span class="note">Help players find a public server. Separate them with commas.</span></label>
+        <div class="row"><button class="btn y">Save</button><span class="note" id="saved" role="status"></span></div>
+      </form>
+      <div class="card form"><h2 style="margin:0">BeamMP key</h2><p class="note" style="margin:0" id="keynote"></p><div class="row keyrow"></div></div>
+      <div class="card form"><h2 style="margin:0">Discord</h2><p class="note" style="margin:0">Post what happens on your server in your own Discord channels. Make a webhook in a channel's settings and paste its address. Treat the address like a password. <button class="link" type="button" data-open="webhook">How to make one</button></p><div id="hooks" style="display:grid;gap:10px"></div><div id="hookerr" class="note" style="color:var(--orange)"></div></div>
+      <div class="card form"><h2 style="margin:0">Server program and access</h2><div id="progline" class="row"></div><div id="fwline" class="row"></div>
+        <div class="row"><button class="btn" data-open="data">Open data folder</button><span class="note">Holds your key, settings and mods. Never share it.</span></div>
+        <div class="row"><button class="btn red" id="quit">Close VedsNG Manager</button><span class="note">Also stops your server. Closing just this window does not.</span></div><p class="note" id="ver" style="margin:0"></p></div>
+    </div>
+  </section>
+</main>
+<dialog id="who" aria-labelledby="whoname"><h2 id="whoname"></h2><div class="note" id="whofacts"></div>
+  <div class="form" style="margin-top:14px">
+    <div class="nums"><label>Role<select id="whorole"></select></label><label>Mute or ban for<select id="whodur" class="durs"></select></label></div>
+    <label>Message or reason<input type="text" id="whotext" maxlength="200"></label>
+    <div class="row" id="whobtns"></div><div class="row" id="whocar"></div>
+    <div><h3 class="sub">History</h3><div id="whohist"></div></div>
+    <div class="row"><button class="btn" data-close>Close</button><span class="sp"></span><button class="btn red" data-do="forget">Forget this player</button></div></div></dialog>
+<dialog id="roled" aria-labelledby="rolet"><form class="form" id="roleform"><h2 id="rolet" style="margin:0"></h2>
+  <div class="nums"><label>Name<input type="text" name="name" maxlength="30" required></label><label>Colour<input type="color" name="color" style="width:100%;height:38px;background:var(--bg);border:1px solid var(--line2);border-radius:6px"></label><label>Vehicles<input type="number" name="limit" min="0" max="50"><span class="note">0 uses the normal limit</span></label></div>
+  <label class="ck"><input type="checkbox" name="tag"><span>Show the role over their car<span class="note">Needs Extras.</span></span></label>
+  <fieldset><legend>They may</legend><div class="picks" style="max-height:none"><label class="ck"><input type="checkbox" name="kick">Kick</label><label class="ck"><input type="checkbox" name="mute">Mute</label><label class="ck"><input type="checkbox" name="ban">Ban</label><label class="ck"><input type="checkbox" name="skipQueue">Skip the queue</label><label class="ck"><input type="checkbox" name="skipWhitelist">Skip the whitelist</label><label class="ck"><input type="checkbox" name="ignoreVehicles">Ignore vehicle rules</label><label class="ck"><input type="checkbox" name="trailersProps">Use trailers and props</label><label class="ck"><input type="checkbox" name="world">Set time and weather</label></div></fieldset>
+  <div class="row"><button class="btn y">Save</button><button class="btn" type="button" data-close>Cancel</button><span class="sp"></span><button class="btn red" type="button" id="roledel">Delete role</button></div></form></dialog>
+<div id="jobs" aria-live="polite"></div>
+<div id="toast" role="alert" hidden></div>
+<div id="drop" hidden>Drop your mod zips to add them</div>
+
+<script>
+const TOKEN='__TOKEN__',$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const size=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=1e6?Math.round(b/1e6)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const SITE='https://www.beamng.com/';
+let S=null,view='',log=[],seq=0,logMode='chat',maps=[],lib=[],page=1,doneJobs=new Set(),shown={},firstJobs=true;
+
+async function api(path,body){
+  const r=await fetch('/api/'+path,body===undefined?{headers:{'X-Token':TOKEN}}:{method:'POST',headers:{'X-Token':TOKEN},body:JSON.stringify(body)});
+  if(r.status===403)return location.reload(),new Promise(()=>{});   // the app was started again, after an update for one
+  const j=await r.json(); if(!j.ok)throw Error(j.error||'That did not work.'); return j;
+}
+let tt; function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'bad':'';t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,bad?8000:3500)}
+// runs a click: the button is off while it works, and a failure is said in words
+async function run(btn,fn,good){if(btn)btn.disabled=true;try{await fn();if(good)toast(good)}catch(e){toast(e.message==='Failed to fetch'?'VedsNG Manager is closed. Start it again with VedsNG Manager.cmd.':e.message,true)}finally{if(btn)btn.disabled=false;poll()}}
+// writes html only when it changed, so nothing loses focus or flickers
+function put(sel,html){if(shown[sel]!==html){shown[sel]=html;$(sel).innerHTML=html}}
+
+// ---------- state
+let polling=false;
+async function poll(){
+  if(polling)return; polling=true;
+  try{S=await api('state?after='+seq);if(C&&['players','events','stats','map'].includes(view)&&Date.now()-cAt>5000)loadC();if(S.seq<seq){log=[];seq=0}else{log.push(...S.log);seq=S.seq;if(log.length>600)log.splice(0,log.length-600)}draw(S.log.length)}
+  catch(e){$('#stext').textContent=e.message==='Failed to fetch'?'VedsNG Manager is closed. Start it again with VedsNG Manager.cmd.':e.message;$('#dot').className='dot';$('#power').disabled=true;document.body.classList.remove('live')}
+  finally{polling=false}
+}
+const mapName=m=>(maps.find(x=>x.map===m)||{}).title||(m.split('/')[2]||'').replace(/_/g,' ');
+function upText(s){const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+m+' min':m?m+' min':'just now'}
+
+function draw(newLines){
+  const s=S.settings,up=S.state==='running',busy=S.state==='starting'||S.state==='stopping',ready=S.program.have&&S.keySet;
+  document.body.classList.toggle('live',up);
+  $('#dot').className='dot '+S.state;
+  $('#stext').innerHTML=up?`<b>Running</b> ${esc(upText(S.up))}, ${S.players.length} of ${s.maxPlayers} players`:{starting:'Starting...',stopping:'Stopping...',stopped:'Stopped'}[S.state];
+  const p=$('#power');p.textContent=up||S.state==='starting'?'Stop server':S.state==='stopping'?'Stopping...':'Start server';p.classList.toggle('y',S.state==='stopped');p.disabled=S.state==='stopping'||(S.state==='stopped'&&!ready);p.title=ready?'':'Finish steps 1 and 2 first';
+  $('#restart').hidden=!up;
+  $('#game').classList.toggle('y',!up);
+  // notices
+  let b='';
+  if(S.error)b+=`<div class="bar bad"><span>${esc(S.error)}</span></div>`;
+  if(S.warn)b+=`<div class="bar bad"><span>${esc(S.warn)}</span></div>`;
+  if(S.restart)b+='<div class="bar"><span>You changed settings. Restart the server to use them. Players are sent out and can rejoin.</span><button class="btn" data-act="restart">Restart now</button></div>';
+  if(S.program.have&&S.program.latest&&S.program.version!==S.program.latest)b+=`<div class="bar"><span>BeamMP server ${esc(S.program.latest)} is out. You have ${esc(S.program.version||'an older one')}.</span><button class="btn" data-act="getserver" ${S.state!=='stopped'?'disabled title="Stop the server first"':''}>Update</button></div>`;
+  if(S.update)b+=`<div class="bar"><span>VedsNG Manager ${esc(S.update)} is ready.${up?' Your server restarts with it, so players are sent out for a moment.':''}</span><button class="btn" data-act="update">Update now</button></div>`;
+  put('#bars',b);
+  // setup
+  const all=ready&&S.firewall;$('#setup').hidden=all;
+  const step=(id,ok,done)=>{const li=$(id);li.classList.toggle('ok',ok);li.querySelector('.num').textContent=ok?'\u2713':id==='#s-prog'?1:id==='#s-key'?2:id==='#s-name'?3:4;const x=li.querySelector(':scope>button');if(x&&done)x.textContent=ok?done:x.dataset.t||(x.dataset.t=x.textContent)};
+  step('#s-prog',S.program.have);$('#s-prog>button').hidden=S.program.have;$('#s-prog>button').disabled=S.jobs.some(j=>j.state==='working'&&j.title.startsWith('BeamMP server'));
+  step('#s-key',S.keySet);$('#s-key .keyrow').hidden=S.keySet;step('#s-name',true);step('#s-fw',S.firewall);$('#s-fw>button').hidden=S.firewall;
+  $('#s-sum').textContent=`${strip(s.name)}, ${mapName(s.map)}, up to ${s.maxPlayers} players, ${s.private?'private':'public'}`;
+  // hero
+  $('#sname').textContent=strip(s.name);$('#smap').textContent=mapName(s.map);
+  const m=maps.find(x=>x.map===s.map),bg=m&&m.pic?`url("/map?id=${encodeURIComponent(m.id)}")`:'';if(shown.bg!==bg){shown.bg=bg;$('#pic').style.backgroundImage=bg}
+  const r=S.router,ext=r.external?`${r.external}:${s.port}`:'';let f='';
+  if(r.state==='open')f+=`<div class="addr"><span class="note">Send this to friends</span><code>${esc(ext)}</code><button class="btn" data-copy="${esc(ext)}">Copy</button></div>`;
+  else if(r.state==='failed')f+=`<div class="note" style="color:var(--orange)">${esc(r.error)}</div>`;
+  else if(r.state==='working')f+='<div class="note">Talking to your router...</div>';
+  else f+=`<div class="note">${s.router?'The address for friends shows here when the server runs.':'Your router port stays closed (Settings), so only people in your home can join.'}</div>`;
+  if(S.lan)f+=`<div class="addr"><span class="note">People in your home</span><code>${esc(S.lan)}:${s.port}</code><button class="btn" data-copy="${esc(S.lan)}:${s.port}">Copy</button></div>`;
+  f+=`<div class="note">To join your own server: press the button, open Multiplayer, then Direct Connect, and use <b>127.0.0.1</b> and port <b>${s.port}</b>.</div><div class="row"><button class="btn" data-online>${S.launcher?'Play online':'Get BeamMP to play online'}</button></div>`;
+  if(up){const c=S.check;f+=`<div class="row"><button class="btn" data-act="check" ${c&&c.busy?'disabled':''}>${c&&c.busy?'Checking...':'Check if friends can connect'}</button>${c&&c.text?`<span class="note" style="color:var(--${c.ok?'green':'orange'})">${esc(c.text)}</span>`:''}</div>`}
+  put('#facts',f);
+  $('#pcount').textContent=up?`${S.players.length} of ${s.maxPlayers}`:'';
+  put('#players',S.players.length?S.players.map(p=>`<div class="pl"><b>${esc(p.name)}</b><span class="note">${p.cars} car${p.cars===1?'':'s'}</span><button class="btn" data-who="${esc(p.name)}">Manage</button><button class="btn red" data-kick="${p.id}" data-name="${esc(p.name)}">Kick</button></div>`).join(''):`<div class="note">${up?'Nobody is here yet. Send friends your address.':'Players show here when the server runs.'}</div>`);
+  if(newLines||shown.log!==logMode)drawLog();
+  $('#saytext').disabled=!up;$('#say button').disabled=!up;$('#countdown').disabled=!up||!S.ready;if(view==='settings')drawHooks();
+  $('#steamshare').checked=s.steamShare;$('#sharenow').textContent=!s.steamShare?'':!up?'Start your server and friends can see it.':r.state!=='open'?'Friends cannot see it yet: your router port is not open. See Settings.':'Your server is on. Friends can see it while BeamNG is open.';
+  $('#modsum').textContent=S.mods.on?`${S.mods.on} on, ${size(S.mods.bytes)} for each player to download when they join`:'';
+  $('#ver').textContent=`Version ${S.version}. New versions install by themselves when you open the app.`;
+  $('#keynote').textContent=S.keySet?'Your key is saved. Paste a new one to replace it.':'No key saved yet.';
+  put('#progline',`<span>${S.program.have?'Server program '+esc(S.program.version):'No server program yet'}</span>${S.program.have?'':'<button class="btn" data-act="getserver">Get it</button>'}`);
+  put('#fwline',S.firewall?'<span>Windows Firewall lets friends in</span>':'<span>Windows Firewall blocks friends</span><button class="btn" data-act="firewall">Allow</button>');
+  // downloads
+  for(const j of S.jobs)if(j.state!=='working'&&!doneJobs.has(j.id)){if(firstJobs)doneJobs.add(j.id);else{setTimeout(()=>{doneJobs.add(j.id);poll()},j.state==='failed'?12000:4000);if(!j.seen&&!shown['j'+j.id]){shown['j'+j.id]=1;if(view==='mods')loadMine();loadMaps()}}}
+  firstJobs=false;
+  put('#jobs',S.jobs.filter(j=>!doneJobs.has(j.id)).map(j=>`<div class="job ${j.state}"><b>${esc(j.title)}</b>${j.state==='working'?`Downloading ${j.progress}%<progress max="100" value="${j.progress}"></progress>`:esc(j.detail)}</div>`).join(''));
+}
+function drawLog(){
+  shown.log=logMode;const el=$('#log'),end=el.scrollHeight-el.scrollTop-el.clientHeight<40,l=logMode==='chat'?log.filter(x=>x.k==='chat'):log;
+  el.innerHTML=l.length?l.map(x=>`<div class="${x.k}"><i>${esc(x.t)}</i>${esc(x.x)}</div>`).join(''):`<span class="note">${logMode==='chat'?'No chat yet.':'Nothing yet.'}</span>`;
+  if(end)el.scrollTop=el.scrollHeight;
+}
+
+// ---------- views
+function go(v){
+  view=v;$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));$$('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);
+  if(v==='friends')steam();if(v==='mods')loadMine();if(v==='maps')loadMaps();if(v==='settings'){fillForm();if(S)drawHooks()}
+  if(tool&&v!=='map')stopTool();
+  if(['map','players','rules','events','stats','extras'].includes(v))loadC().then(()=>{if(view==='rules')fillRules();if(view==='extras')fillWorld()});
+  if(v==='map')loadView().then(()=>C&&drawEvList());if(['rules','stats','events'].includes(v))loadKinds();if(v==='plugins')loadPlugs();if(v==='checks'){loadChecks();loadLog()}
+}
+const thumb=t=>t?`<img class="th" src="${SITE}${esc(t)}" alt="" loading="lazy">`:'<div class="th"></div>';
+async function loadMine(){
+  try{
+    lib=(await api('library')).items;$('#alloff').hidden=!lib.some(m=>m.on);$('#allon').hidden=!lib.some(m=>!m.on);
+    put('#m-mine',lib.length?lib.map(m=>`<div class="item ${m.on?'':'off'}"><button class="tgl" role="switch" aria-checked="${m.on}" aria-label="${esc(m.title)}" data-toggle="${esc(m.file)}"></button>${thumb(m.thumb)}<div class="nm"><b>${esc(m.title)}</b> <span class="note">${esc(m.version)}</span><div class="note">${esc(m.kind)}, ${size(m.size)}${m.error?`, <span style="color:var(--red)">${esc(m.error)}</span>`:''}</div></div>${m.path?`<button class="btn" data-page="${esc(m.path)}">Mod page</button>`:''}<button class="btn red" data-remove="${esc(m.file)}" data-name="${esc(m.title)}">Remove</button></div>`).join(''):'<div class="empty">No mods yet. Open Get mods, or drop a mod zip anywhere in this window.</div>');
+    const f=(await api('found')).items;
+    put('#found',f.length?`<div class="card" style="margin-bottom:14px"><h2>Found in your Downloads</h2>${f.map(x=>`<div class="pl"><b>${esc(x.file)}</b><span class="note">${esc(x.kind)}, ${size(x.size)}</span><button class="btn" data-import="${esc(x.file)}">Add to server</button></div>`).join('')}</div>`:'');
+    if(!$('#m-get').hidden)marks();
+    const c=(await api('clashes')).items,nm=x=>esc((lib.find(m=>m.file===x)||{title:x}).title);
+    put('#clash',c.length?`<div class="bar"><span>${c.filter(x=>x.twice).map(x=>`<b>${nm(x.a)}</b> and <b>${nm(x.b)}</b> are the same mod twice. Remove one.<br>`).join('')}${(l=>l.length?`<details><summary>${l.length} pair${l.length>1?'s':''} of mods share files. The game uses only one version of each file.</summary>${l.sort((a,b)=>b.files-a.files).slice(0,40).map(x=>`${nm(x.a)} and ${nm(x.b)}: ${x.files} file${x.files>1?'s':''}`).join('<br>')}</details>`:'')(c.filter(x=>!x.twice))}</span></div>`:'');
+  }catch(e){toast(e.message,true)}
+}
+const have=id=>lib.some(m=>m.id===id);
+function marks(){$$('[data-add]').forEach(b=>{const h=have(b.dataset.id),w=S&&S.jobs.some(j=>j.state==='working'&&j.title===b.dataset.name);b.textContent=h?'On your server':w?'Downloading':'Add to server';b.disabled=h||w;b.classList.toggle('y',!h&&!w)})}
+let ask=0;
+async function browse(){
+  const n=++ask;$('#cards').innerHTML='<div class="empty" style="grid-column:1/-1">Loading mods from BeamNG.com...</div>';$('#pager').innerHTML='';
+  try{
+    const r=await api(`browse?cat=${$('#cat').value}&order=${$('#order').value}&page=${page}`);if(n!==ask)return;
+    $('#cards').innerHTML=r.items.map(m=>`<article class="mod"><div class="top">${thumb(m.thumb)}<div><h3>${esc(m.name)}</h3><div class="note">by ${esc(m.author)}</div><div class="note">${m.votes?`${esc((+m.rating).toFixed(1))} of 5 (${(+m.votes).toLocaleString()})`:'No ratings yet'}</div></div></div><p>${esc(m.about)}</p><div class="note">${(+m.downloads||0).toLocaleString()} downloads</div><div class="end"><button class="btn y" data-add="${esc(m.path)}" data-id="${esc(m.id)}" data-name="${esc(m.name)}">Add to server</button><button class="link" data-page="${esc(m.path)}">Details</button></div></article>`).join('');
+    $('#pager').innerHTML=`<button class="btn" data-pg="-1" ${page<=1?'disabled':''}>Previous</button><span class="note">Page ${r.page} of ${r.pages.toLocaleString()}</span><button class="btn" data-pg="1" ${page>=r.pages?'disabled':''}>Next</button>`;marks();
+  }catch(e){if(n===ask)$('#cards').innerHTML=`<div class="empty" style="grid-column:1/-1">${esc(e.message)}<br><br><button class="btn" data-retry>Try again</button> <button class="btn" data-open="site">Open the site</button></div>`}
+}
+async function loadMaps(){
+  try{maps=(await api('maps')).items}catch(e){return}
+  const cur=S?S.settings.map:'';
+  put('#maps',maps.length?maps.map(m=>`<div class="map ${m.map===cur?'on':''}">${m.pic?`<img src="/map?id=${encodeURIComponent(m.id)}" alt="" loading="lazy">`:'<div class="none"></div>'}<div class="in"><div><h3>${esc(m.title)}</h3><span class="note">${m.from==='game'?'Comes with the game':'From a mod'}</span></div><button class="btn" data-map="${esc(m.map)}" ${m.map===cur?'disabled':''}>${m.map===cur?'In use':'Use'}</button></div></div>`).join(''):'<div class="empty">BeamNG.drive was not found on this PC, so its maps cannot be listed. Map mods you add still show here.</div>');
+  $('#mapsel').innerHTML=(maps.some(m=>m.map===cur)?'':`<option value="${esc(cur)}">${esc(mapName(cur))}</option>`)+maps.map(m=>`<option value="${esc(m.map)}">${esc(m.title)}</option>`).join('');$('#mapsel').value=cur;
+}
+function fillForm(){if(!S||$('#form').dataset.dirty)return;const s=S.settings,f=$('#form');for(const k of['name','description','map','maxPlayers','maxCars','port','tags'])f.elements[k].value=s[k];f.elements.private.value=s.private?'1':'0';f.elements.info.checked=s.info;drawInk();f.elements.router.checked=s.router;$('#saved').textContent=''}
+
+// ---------- adding files
+async function upload(files){
+  for(const f of files){
+    if(!/\.zip$/i.test(f.name)){toast(f.name+' is not a zip. BeamMP needs mods as .zip files.',true);continue}
+    toast('Adding '+f.name+'...');
+    try{const r=await fetch('/api/upload?name='+encodeURIComponent(f.name),{method:'POST',headers:{'X-Token':TOKEN},body:f}),j=await r.json();if(!j.ok)throw Error(j.error);toast(f.name+' is on your server.')}catch(e){toast(f.name+': '+e.message,true)}
+  }
+  go('mods');loadMaps();
+}
+let depth=0;
+addEventListener('dragenter',e=>{if(e.dataTransfer.types.includes('Files')){depth++;$('#drop').hidden=false}});
+addEventListener('dragleave',()=>{if(--depth<=0){depth=0;$('#drop').hidden=true}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();depth=0;$('#drop').hidden=true;const l=[...e.dataTransfer.files];if(l.length)view==='plugins'?addPlug(l[0]):upload(l)});
+
+// ---------- clicks
+$$('.keyrow').forEach(d=>{d.innerHTML='<button class="btn" type="button" data-open="key">Get a key</button><input type="password" placeholder="Paste your key" aria-label="BeamMP key" autocomplete="off" size="24"><button class="btn y" type="button" data-savekey>Save</button>'});
+const pick=(box,at,v)=>$$(box+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[at]===v));
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.v)go(d.v);else if(d.go)go(d.go);
+  else if(d.act)run(b,()=>api(d.act,{}));
+  else if(d.open)run(b,()=>api('open',{what:d.open}));
+  else if(d.page)run(b,()=>api('open',{what:'mod',text:d.page}));
+  else if(d.copy!==undefined)navigator.clipboard.writeText(d.copy).then(()=>toast('Copied '+d.copy),()=>toast('Could not copy. Select the address and copy it by hand.',true));
+  else if('savekey'in d){const i=b.previousElementSibling;run(b,async()=>{await api('key',{key:i.value});i.value=''},'Key saved')}
+  else if(d.kick){const r=prompt(`Kick ${d.name}? You can give a reason:`,'');if(r!==null)run(b,()=>api('kick',{id:+d.kick,name:d.name,reason:r}))}
+  else if(d.l){logMode=d.l;pick('#logpick','l',d.l);drawLog();$('#log').scrollTop=1e9}
+  else if(d.m){pick('#modpick','m',d.m);$('#m-mine').hidden=d.m!=='mine';$('#m-get').hidden=d.m!=='get';if(d.m==='get'&&!$('#cards').children.length)browse();else marks()}
+  else if(d.toggle)run(b,async()=>{try{await api('toggle',{file:d.toggle,on:b.getAttribute('aria-checked')!=='true'})}finally{await loadMine();loadMaps()}});
+  else if(d.remove){if(confirm(`Remove ${d.name} from your server? The file goes to the Recycle Bin.`))run(b,async()=>{await api('remove',{file:d.remove});await loadMine();loadMaps()})}
+  else if(d.add)run(null,async()=>{await api('add',{path:d.add});await poll();marks()});
+  else if(d.import)run(b,async()=>{await api('import',{file:d.import});await loadMine();loadMaps()},'Added to your server');
+  else if(d.map)run(b,async()=>{await api('settings',{map:d.map});delete $('#form').dataset.dirty;S.settings.map=d.map;await loadMaps()},'Map set to '+mapName(d.map));
+  else if(d.pg){page+=+d.pg;browse();$('main').scrollTop=0}
+  else if('retry'in d)browse();
+});
+$('#power').onclick=e=>run(null,()=>{e.target.disabled=true;return api(S.state==='stopped'?'start':'stop',{})});
+$('#restart').onclick=e=>run(e.target,()=>api('restart',{}));
+$('#game').onclick=e=>run(e.target,async()=>{const r=await api('game',{});toast(r.first?'BeamNG is starting. It makes its mods folder the first time, so your mods come along the next time you press Start game.':r.n?`BeamNG is starting with ${r.n} mod${r.n===1?'':'s'}`:'BeamNG is starting')});
+$('#quit').onclick=()=>{if(confirm('Close VedsNG Manager? This also stops your server.'))run(null,()=>api('quit',{}),'VedsNG Manager is closing. You can close this window.')};
+$('#say').onsubmit=e=>{e.preventDefault();const i=$('#saytext');if(i.value.trim())run(null,async()=>{await api('say',{text:i.value});i.value=''})};
+$('#find').onsubmit=e=>{e.preventDefault();const t=$('#findtext').value.trim();run(null,()=>api('open',t?{what:'search',text:t}:{what:'site'}))};
+$('#cat').onchange=$('#order').onchange=()=>{page=1;browse()};
+$('#addfile').onclick=()=>$('#file').click();$('#file').onchange=e=>{upload([...e.target.files]);e.target.value=''};
+$('#form').onsubmit=e=>{e.preventDefault();const f=e.target.elements,b={info:f.info.checked,router:f.router.checked,private:f.private.value==='1'};for(const k of['name','description','map','tags'])b[k]=f[k].value;for(const k of['maxPlayers','maxCars','port'])b[k]=+f[k].value;
+  run(e.submitter,async()=>{await api('settings',b);delete $('#form').dataset.dirty;$('#saved').textContent='Saved'})};
+addEventListener('focus',()=>{if(view==='mods')loadMine()});   // back from the browser: a new download may be there
+document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.style.visibility='hidden'},true);
+
+// ---------- forms: a field's name is its place in the data, like chat.welcome.on
+const at=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
+function fill(f,o){if(f.dataset.dirty)return;for(const i of f.elements){if(!i.name||i.type==='submit')continue;const v=at(o,i.name);if(i.type==='checkbox')i.checked=!!v;else i.value=Array.isArray(v)?v.join('\n'):v??''}}
+function read(f){const o={};for(const i of f.elements){if(!i.name||i.type==='submit')continue;const k=i.name.split('.'),l=k.pop();k.reduce((x,n)=>x[n]??={},o)[l]=i.type==='checkbox'?i.checked:i.type==='number'?+i.value:i.value}return o}
+document.addEventListener('input',e=>{const f=e.target.form;if(f&&['form','rules','world'].includes(f.id))f.dataset.dirty=1});   // unsaved changes stay when you look at another tab
+
+// ---------- players, rules, events
+let C=null,cAt=0,kinds=null,pf='all',whoName='',roleId='';
+const KIND={pin:'Pin',trial:'Time trial',route:'Route',station:'Station',zone:'Zone'};
+const span=s=>s<60?'under a minute':s<3600?Math.floor(s/60)+' min':s<86400?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':Math.floor(s/86400)+' days '+Math.floor(s%86400/3600)+' h';
+const day=t=>new Date(t*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'});
+const time=ms=>Math.floor(ms/60000)+':'+(ms%60000/1000).toFixed(3).padStart(6,'0');
+const online=n=>C.online.includes(n),person=n=>C.people[n.toLowerCase()]||{name:n},muted=p=>p.mute===0||p.mute>C.now;
+const bans=()=>C.bans.filter(b=>!b.until||b.until>C.now),banOf=n=>bans().find(b=>b.name.toLowerCase()===n.toLowerCase());
+const roleTag=p=>{const r=p.role&&C.roles[p.role];return r?` <span class="tag" style="color:${esc(r.color)}">${esc(r.name)}</span>`:''};
+const kindName=m=>kinds&&kinds[m]&&kinds[m].name||m;
+async function loadC(){try{C=await api('community');cAt=Date.now();drawC()}catch(e){toast(e.message,true)}}
+async function loadKinds(){if(!kinds){try{kinds=(await api('kinds')).items}catch{return}$('#kindlist').innerHTML=Object.keys(kinds).sort((a,b)=>kindName(a).localeCompare(kindName(b))).map(k=>`<option value="${esc(k)}">${esc(kindName(k))}</option>`).join('');drawC()}}
+function drawC(){if(!C)return;({players:drawPlayers,rules:drawRoles,events:drawEvents,stats:drawStats,map:drawEvList})[view]?.();if($('#who').open)drawWho()}
+
+function drawPlayers(){
+  const q=$('#pq').value.trim().toLowerCase(),by=$('#psort').value;
+  if(pf==='ban'){const l=bans().filter(b=>!q||(b.name+' '+(b.ips||[]).join(' ')).toLowerCase().includes(q));
+    $('#pnote').textContent=l.length+' banned';
+    put('#plist',l.length?l.map(b=>`<div class="item"><div class="nm"><b>${esc(b.name)}</b><div class="note">${b.until?'Until '+esc(day(b.until)):'For good'}, by ${esc(b.by)}${b.reason?'. '+esc(b.reason):''}</div></div><button class="btn" data-unban="${esc(b.id)}">Unban</button></div>`).join(''):'<div class="empty">Nobody is banned.</div>');return}
+  const all=Object.values(C.people);for(const n of C.online)if(!C.people[n.toLowerCase()])all.push({name:n,guest:true});
+  const l=all.filter(p=>(pf!=='on'||online(p.name))&&(pf!=='white'||p.white)&&(!q||(p.name+' '+(p.ips||[]).join(' ')).toLowerCase().includes(q)))
+    .sort((a,b)=>by==='name'?a.name.localeCompare(b.name):(online(b.name)-online(a.name))*(by==='last')||(b[by]||0)-(a[by]||0));
+  $('#pnote').textContent=`${l.length} of ${all.length} players`;
+  put('#plist',l.length?l.map(p=>`<div class="item"><span class="dot ${online(p.name)?'running':''}"></span><div class="nm"><b>${esc(p.name)}</b>${roleTag(p)}${p.white?' <span class="tag">Whitelist</span>':''}${muted(p)?' <span class="tag" style="color:var(--orange)">Muted</span>':''}${banOf(p.name)?' <span class="tag" style="color:var(--red)">Banned</span>':''}<div class="note">${online(p.name)?'Here now':p.last?'Last seen '+esc(day(p.last)):'Not seen yet'}${p.guest?', guest':p.seconds?', played '+span(p.seconds):''}${(p.ips||[]).length?', '+esc(p.ips[0]):''}</div></div><button class="btn" data-who="${esc(p.name)}">Manage</button></div>`).join(''):`<div class="empty">${pf==='on'?'Nobody is here right now.':pf==='white'?'Nobody is on the whitelist.':'Players show here after they join once.'}</div>`);
+}
+async function openWho(n){whoName=n;$('#whotext').value='';if(!C)await loadC();if(!C)return;delete shown['#whohist'];$('#whorole').innerHTML='<option value="">None</option>'+Object.entries(C.roles).map(([k,r])=>`<option value="${esc(k)}">${esc(r.name)}</option>`).join('');$('#whorole').value=person(n).role||'';drawWho();if(!$('#who').open)$('#who').showModal();loadC()}
+function drawWho(){
+  const n=whoName,p=person(n),on=online(n),b=banOf(n),x=(d,t,c='')=>`<button class="btn ${c}" data-do="${d}">${t}</button>`;
+  $('#whoname').textContent=n;
+  $('#whofacts').innerHTML=[on?'Here now':p.last?'Last seen '+esc(day(p.last)):'Not seen yet',p.seconds&&'played '+span(p.seconds),p.first&&p.last&&'first seen '+esc(day(p.first)),(p.ips||[]).length&&'addresses '+esc(p.ips.join(', ')),b&&'<span style="color:var(--red)">banned '+(b.until?'until '+esc(day(b.until)):'for good')+'</span>'].filter(Boolean).join(', ');
+  put('#whobtns',(on?x('tell','Message')+x('warn','Warn')+x('kick','Kick','red'):'')+(muted(p)?x('unmute','Unmute'):x('mute','Mute'))+(b?`<button class="btn" data-unban="${esc(b.id)}">Unban</button>`:x('ban','Ban','red'))+(p.white?x('unwhite','Take off whitelist'):x('white','Whitelist')));
+  put('#whocar',on?x('remove','Remove cars')+(S&&S.extras?x('repair','Repair')+x('road','Back to road')+x('freeze','Freeze')+x('unfreeze','Unfreeze')+x('engine','Engine off')+x('move','Move on the map'):'<span class="note">Turn on Extras to freeze, repair or move their car.</span>'):'');
+  put('#whohist',(p.history||[]).length?p.history.map(h=>`<div class="note">${esc(day(h.at))}: ${esc(h.what)}${h.minutes?' for '+span(h.minutes*60):''}, by ${esc(h.by)}${h.why?'. '+esc(h.why):''}</div>`).join(''):'<div class="note">Nothing yet.</div>');
+}
+function doWho(b,what){
+  const n=whoName,base={name:n,reason:$('#whotext').value,minutes:+$('#whodur').value};
+  if(what==='move'){$('#who').close();startTool('move',n);return}
+  if(what==='forget'&&!confirm(`Forget ${n}? Their play time, role and history are deleted. A ban stays.`))return;
+  const body=['repair','road','freeze','unfreeze','engine'].includes(what)?{...base,what:'do',do:what}:what==='white'||what==='unwhite'?{...base,what:'white',on:what==='white'}:{...base,what};
+  run(b,async()=>{await api('player',body);if(['tell','warn','kick','ban','mute'].includes(what))$('#whotext').value='';if(what==='forget')$('#who').close();await loadC()},{tell:'Message sent',warn:'Warning sent',kick:n+' was kicked',ban:n+' is banned',mute:n+' is muted'}[what]||'Done');
+}
+
+function drawRoles(){put('#roles',Object.entries(C.roles).map(([k,r])=>`<div class="pl"><b><span class="tag" style="color:${esc(r.color)}">${esc(r.name)}</span></b><span class="note">${Object.values(C.people).filter(p=>p.role===k).length} people</span><button class="btn" type="button" data-role="${esc(k)}">Change</button></div>`).join(''))}
+function fillRules(){
+  const f=$('#rules');if(!C||f.dataset.dirty)return;fill(f,C.rules);
+  const only=C.rules.votes.map.only;$('#onlymaps').innerHTML=maps.map(m=>`<label class="ck"><input type="checkbox" data-only="${esc(m.map)}" ${only.includes(m.map)?'checked':''}>${esc(m.title)}</label>`).join('');
+}
+function openRole(id){roleId=id;const r=C.roles[id];$('#rolet').textContent=r?r.name:'New role';$('#roledel').hidden=!r;fill($('#roleform'),r||{color:'#a9d6ec',tag:true,limit:0});$('#roled').showModal()}
+
+function drawEvents(){
+  const l=C.events.filter(e=>e.kind==='trial'||e.kind==='route');
+  put('#times',l.length?l.map(e=>`<div class="card"><h2>${esc(e.name)} <small>${KIND[e.kind]}, ${esc(mapName(e.map))}</small></h2>${e.records.length?`<div class="scroll"><table><tr><th>Place</th><th>Player</th><th class="n">Time</th><th>Vehicle</th><th>Points along the way</th></tr>${e.records.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td class="n">${time(r.ms)}</td><td>${esc(kindName(r.model))}</td><td class="note">${(r.splits||[]).map(time).join(', ')}</td></tr>`).join('')}</table></div><div class="row" style="margin-top:10px"><button class="btn red" data-clear="${esc(e.id)}" data-name="${esc(e.name)}">Clear times</button></div>`:'<div class="note">No times yet.</div>'}</div>`).join(''):'<div class="card"><h2>Times</h2><p class="note">Draw a time trial or a route on the live map. Times show here.</p><button class="btn" data-go="map">Open the live map</button></div>');
+  const p=C.planned.filter(x=>x.at>C.now-86400).sort((a,b)=>a.at-b.at);
+  put('#planned',p.length?p.map(x=>`<div class="pl"><b>${esc(x.title)}<div class="note" style="font-weight:400">${esc(day(x.at))}${x.text?'. '+esc(x.text):''}</div></b><button class="btn red" data-unplan="${esc(x.id)}">Delete</button></div>`).join(''):'<div class="note">Nothing planned.</div>');
+}
+function drawStats(){
+  const ppl=Object.values(C.people),list=(l,name,val)=>{const top=l.length?l[0][1]:1;return l.length?`<table><tr><th>${name}</th><th></th><th class="n">${val}</th></tr>${l.map(([n,v,t])=>`<tr><td>${esc(n)}</td><td style="width:45%"><div class="meter" style="width:${Math.max(1,v/top*100)}%"></div></td><td class="n">${esc(t)}</td></tr>`).join('')}</table>`:'<div class="note">Nothing yet.</div>'};
+  $('#statsum').textContent=`${ppl.filter(p=>p.last).length} players have been here, for ${span(ppl.reduce((a,p)=>a+(p.seconds||0),0))} in total. Guests are not counted.`;
+  put('#st-time',list(ppl.filter(p=>p.seconds).sort((a,b)=>b.seconds-a.seconds).slice(0,20).map(p=>[p.name,p.seconds,span(p.seconds)]),'Player','Time'));
+  put('#st-cars',list(Object.entries(C.cars).sort((a,b)=>b[1]-a[1]).slice(0,20).map(([m,n])=>[kindName(m),n,n.toLocaleString()]),'Vehicle','Times taken'));
+}
+
+// ---------- live map: game metres, x to the right and y up
+const cv=$('#cv'),g=cv.getContext('2d'),V={x:0,y:0,z:.2,map:null,layers:[]},hist=[],COL={pin:'#f5f3ee',trial:'#ead2a0',route:'#a9d6ec',station:'#7ee0a6',zone:'#ff8a7c'};
+let unit=localStorage.unit||'kmh',tool='',toolFor='',E=null,liveAt=0,pausedAt=0,playing=false,speed=1,frameAt=0,carsNow=[],dragging=null;
+const sx=x=>(x-V.x)*V.z+cv.clientWidth/2,sy=y=>(V.y-y)*V.z+cv.clientHeight/2,wx=x=>(x-cv.clientWidth/2)/V.z+V.x,wy=y=>V.y-(y-cv.clientHeight/2)/V.z;
+function fit(){
+  const l=V.layers,x0=Math.min(...l.map(a=>a.x),1/0),x1=Math.max(...l.map(a=>a.x+a.w),-1/0),y1=Math.max(...l.map(a=>a.y),-1/0),y0=Math.min(...l.map(a=>a.y-a.h),1/0),w=l.length?x1-x0:2000,h=l.length?y1-y0:2000;
+  V.x=l.length?(x0+x1)/2:0;V.y=l.length?(y0+y1)/2:0;V.z=Math.min(cv.clientWidth/w,cv.clientHeight/h)*.98||.2;
+}
+async function loadView(){
+  let r;try{r=await api('mapview')}catch(e){toast(e.message,true);return}
+  if(r.map===V.map)return;V.map=r.map;V.layers=r.layers;hist.length=0;fit();$('#mapinfo').textContent=mapName(r.map)+(r.layers.length?'':': this map has no picture, so only the grid shows');
+  r.layers.forEach(async(l,n)=>{try{let b=await createImageBitmap(await(await fetch('/mapimg?n='+n+'&m='+encodeURIComponent(r.map))).blob());if(b.width>2048){const s=await createImageBitmap(b,{resizeWidth:2048,resizeQuality:'high'});b.close();b=s}l.img=b}catch{}});
+}
+let liveBusy=false;
+async function pollLive(){
+  if(view!=='map'||liveBusy||document.hidden)return;liveBusy=true;
+  try{const r=await api('live');if(r.at&&r.at!==liveAt){liveAt=r.at;hist.push({t:Date.now(),p:r.p});while(hist.length&&hist[0].t<Date.now()-6e5)hist.shift()}else if(!r.p.length&&hist.length&&hist[hist.length-1].p.length)hist.push({t:Date.now(),p:[]})}catch{}finally{liveBusy=false}
+}
+// where every car was at time t, between two reports
+function carsAt(t){
+  let i=hist.length-1;while(i>0&&hist[i].t>t)i--;const a=hist[i],b=hist[i+1];if(!a)return[];
+  const k=b?Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))):0,out=[];
+  for(const p of a.p)for(const c of p.cars){const q=b&&b.p.find(z=>z.pid===p.pid),d=q&&q.cars.find(z=>z.vid===c.vid),far=!d||Math.hypot(d.x-c.x,d.y-c.y)>200;out.push({p,x:far?c.x:c.x+(d.x-c.x)*k,y:far?c.y:c.y+(d.y-c.y)*k,v:c.v})}
+  return out;
+}
+function label(t,x,y,c='#f5f3ee',f='600 13px "Segoe UI",sans-serif'){g.font=f;g.lineWidth=4;g.strokeStyle='#050505dd';g.lineJoin='round';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)}
+function drawEv(e,edit){
+  const c=COL[e.kind],pts=e.points;if(!pts.length)return;g.strokeStyle=c;g.fillStyle=c;g.lineWidth=edit?3:2;
+  if(e.kind!=='pin'&&e.kind!=='station'){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(sx(p[0]),sy(p[1])):g.moveTo(sx(p[0]),sy(p[1])));if(e.kind==='zone'||e.loop)g.closePath();g.stroke();if(e.kind==='zone'){g.globalAlpha=.18;g.fill();g.globalAlpha=1}}
+  pts.forEach((p,i)=>{const x=sx(p[0]),y=sy(p[1]);
+    if(e.kind==='trial'||e.kind==='route'||e.kind==='station'){g.beginPath();g.arc(x,y,Math.max(3,e.radius*V.z),0,7);g.globalAlpha=.2;g.fill();g.globalAlpha=1;g.stroke()}
+    if(edit||e.kind==='pin'){g.beginPath();g.arc(x,y,6,0,7);g.fill();g.lineWidth=2;g.strokeStyle='#050505';g.stroke();g.strokeStyle=c}
+    if(edit&&pts.length>1)label(String(i+1),x+9,y+4)});
+  label(e.name||'',sx(pts[0][0])+10,sy(pts[0][1])-9,c);
+}
+function frame(now){
+  requestAnimationFrame(frame);if(view!=='map'||document.hidden)return;
+  const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1,dt=Math.min(200,now-frameAt);frameAt=now;
+  if(cv.width!==Math.round(w*r)||cv.height!==Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}
+  g.setTransform(r,0,0,r,0,0);g.fillStyle='#050505';g.fillRect(0,0,w,h);
+  if(!V.layers.length){const st=[50,100,250,500,1000,2500].find(s=>s*V.z>40)||5000;g.strokeStyle='#222222';g.lineWidth=1;g.beginPath();for(let x=Math.ceil(wx(0)/st)*st;sx(x)<w;x+=st){g.moveTo(sx(x),0);g.lineTo(sx(x),h)}for(let y=Math.ceil(wy(h)/st)*st;sy(y)>0;y+=st){g.moveTo(0,sy(y));g.lineTo(w,sy(y))}g.stroke()}
+  g.fillStyle='#6e6e6e';for(const l of V.layers)g.fillRect(sx(l.x),sy(l.y),l.w*V.z+1,l.h*V.z+1);   // roads are see-through in the game's pictures
+  for(const l of V.layers)if(l.img)g.drawImage(l.img,sx(l.x),sy(l.y),l.w*V.z,l.h*V.z);
+  if(C)for(const e of C.events)if(e.map===V.map&&!(E&&E.id===e.id))drawEv(e);
+  if(E){const f=$('#evform').elements;drawEv({...E,name:f.name.value,radius:+f.radius.value||10,loop:f.loop.checked},true)}
+  const last=hist.length?hist[hist.length-1].t:0,first=hist.length?hist[0].t:0;
+  if(pausedAt){if(playing){pausedAt+=dt*speed;if(pausedAt>=last){pausedAt=last;playing=false;$('#pause').textContent='Play'}}$('#scrub').max=Math.max(0,(last-first)/1000);if(!$('#scrub').matches(':active'))$('#scrub').value=(pausedAt-first)/1000;$('#when').textContent=Math.round((Date.now()-pausedAt)/1000)+' s ago'}
+  carsNow=carsAt(pausedAt||Date.now()-600);
+  for(const c of carsNow){const x=sx(c.x),y=sy(c.y);g.beginPath();g.arc(x,y,7,0,7);g.fillStyle=c.p.idle>60?'#b3b1ab':'#ead2a0';g.fill();g.lineWidth=3;g.strokeStyle='#050505';g.stroke();label(c.p.name,x+12,y+1);label(`${Math.round(unit==='mph'?c.v*.6214:c.v)} ${unit==='mph'?'mph':'km/h'}${c.p.ping>=0?', '+c.p.ping+' ms':''}`,x+12,y+16,'#d8d6d0','12px "Segoe UI",sans-serif')}
+  if(tool&&document.activeElement===cv){g.strokeStyle='#ead2a0';g.lineWidth=1.5;g.beginPath();g.moveTo(w/2-9,h/2);g.lineTo(w/2+9,h/2);g.moveTo(w/2,h/2-9);g.lineTo(w/2,h/2+9);g.stroke()}
+  if(!carsNow.length&&!E&&S&&S.state!=='running')label('Cars show here when the server runs.',14,h-16,'#b3b1ab','13px "Segoe UI",sans-serif');
+}
+const HINT={pin:'Click the map to place the pin.',station:'Click where the station is.',trial:'Click each checkpoint in order. The last one is the finish.',route:'Click each stop in order.',zone:'Click the corners of the zone.',gps:'Click a place. Everyone gets directions to it.'};
+function startTool(t,extra){
+  if((t==='gps'||t==='move')&&S&&!S.extras){toast('Turn on Extras first. Only that small mod can do this in a player\'s game.',true);return}
+  if(view!=='map')go('map');tool=t;toolFor=t==='move'?extra:'';const ev=KIND[t]?extra||{kind:t,points:[]}:null;
+  E=ev&&{id:ev.id||'',kind:ev.kind,points:ev.points.map(p=>[...p])};$('#evform').hidden=!E;$('#hint').hidden=false;$('#hint').textContent=(t==='move'?`Click where ${extra} should go.`:HINT[t])+' Escape stops.';cv.classList.add('pick');
+  if(E){const f=$('#evform');fill(f,{radius:t==='station'?8:15,laps:1,gives:'both',zone:'closed',limit:50,grace:10,removeAfter:0,...ev});$('#evtitle').textContent=KIND[t];$$('[data-for]').forEach(x=>x.hidden=!x.dataset.for.split(' ').includes(t));$('[data-ev=delete]').hidden=!E.id;evPoints();if(!E.id)f.elements.name.focus()}
+}
+function stopTool(){tool='';E=null;$('#evform').hidden=true;$('#hint').hidden=true;cv.classList.remove('pick')}
+function evPoints(){if(!E)return;$('#evpoints').textContent=E.points.length?`${E.points.length} point${E.points.length>1?'s':''}. Drag a point to move it.`:'No points yet.';$('#evlimit').hidden=E.kind!=='zone'||$('#evform').elements.zone.value!=='speed'}
+function mapClick(px,py){
+  const x=Math.round(wx(px)*10)/10,y=Math.round(wy(py)*10)/10;
+  if(tool==='gps'){stopTool();run(null,()=>api('gps',{x,y}),'Everyone gets directions');return}
+  if(tool==='move'){const n=toolFor;stopTool();run(null,()=>api('player',{what:'do',do:'move',name:n,x,y}),n+' was moved');return}
+  if(E){if(E.kind==='pin'||E.kind==='station')E.points=[[x,y]];else E.points.push([x,y]);evPoints();return}
+  const c=carsNow.find(c=>Math.hypot(sx(c.x)-px,sy(c.y)-py)<16);if(c)openWho(c.p.name);
+}
+const near=(px,py)=>E?E.points.findIndex(p=>Math.hypot(sx(p[0])-px,sy(p[1])-py)<12):-1;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);dragging={x:e.offsetX,y:e.offsetY,x0:e.offsetX,y0:e.offsetY,pt:near(e.offsetX,e.offsetY),moved:false}};
+cv.onpointermove=e=>{const d=dragging;if(!d)return;if(Math.hypot(e.offsetX-d.x0,e.offsetY-d.y0)>4)d.moved=true;if(!d.moved)return;if(d.pt>=0&&E)E.points[d.pt]=[wx(e.offsetX),wy(e.offsetY)];else{V.x-=(e.offsetX-d.x)/V.z;V.y+=(e.offsetY-d.y)/V.z}d.x=e.offsetX;d.y=e.offsetY};
+cv.onpointerup=e=>{const d=dragging;dragging=null;if(d&&!d.moved&&d.pt<0)mapClick(e.offsetX,e.offsetY)};cv.onpointercancel=()=>dragging=null;
+function zoom(k,px=cv.clientWidth/2,py=cv.clientHeight/2){const x=wx(px),y=wy(py);V.z=Math.max(.01,Math.min(20,V.z*k));V.x=x-(px-cv.clientWidth/2)/V.z;V.y=y+(py-cv.clientHeight/2)/V.z}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2,e.offsetX,e.offsetY)},{passive:false});
+cv.onkeydown=e=>{const s=60/V.z,k={ArrowLeft:()=>V.x-=s,ArrowRight:()=>V.x+=s,ArrowUp:()=>V.y+=s,ArrowDown:()=>V.y-=s,'+':()=>zoom(1.3),'=':()=>zoom(1.3),'-':()=>zoom(1/1.3),Enter:()=>mapClick(cv.clientWidth/2,cv.clientHeight/2)}[e.key];if(k){e.preventDefault();k()}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&tool)stopTool()});
+function drawEvList(){const l=C.events.filter(e=>e.map===V.map);put('#evlist',l.length?l.map(e=>`<div class="pl"><span class="dot" style="background:${COL[e.kind]}"></span><b>${esc(e.name)}<div class="note" style="font-weight:400">${KIND[e.kind]}${e.records.length?', best '+time(e.records[0].ms)+' by '+esc(e.records[0].name):''}</div></b><button class="btn" data-evshow="${esc(e.id)}">Show</button><button class="btn" data-evedit="${esc(e.id)}">Change</button></div>`).join(''):'<div class="note">Nothing yet. Pick something to add above the map.</div>')}
+$('#evform').onsubmit=e=>{e.preventDefault();const b={...read(e.target),id:E.id,kind:E.kind,points:E.points};run(e.submitter,async()=>{await api('event',b);stopTool();await loadC()},'Saved')};
+$('#evform').elements.zone.onchange=evPoints;
+$('#pause').onclick=()=>{if(!pausedAt){if(!hist.length)return toast('Nothing to replay yet.');pausedAt=Date.now()-600;playing=false}else{if(!playing&&pausedAt>=hist[hist.length-1].t-100)pausedAt=hist[0].t;playing=!playing}$('#pause').textContent=playing?'Pause':'Play';$('#scrub').disabled=false;$('#golive').hidden=false};
+$('#golive').onclick=()=>{pausedAt=0;playing=false;$('#pause').textContent='Pause';$('#scrub').disabled=true;$('#golive').hidden=true;$('#when').textContent='Live'};
+$('#scrub').oninput=e=>{pausedAt=hist[0].t+e.target.value*1000};
+
+// ---------- plugins, checks
+let plugs=null,plugQ='';
+async function loadPlugs(){try{plugs=await api('plugins');drawPlugs()}catch(e){toast(e.message,true)}}
+function drawPlugs(){
+  if(!plugs)return;const q=$('#plugq').value.trim().toLowerCase();
+  put('#pluglist',plugs.items.length?plugs.items.map(p=>`<div class="pl"><b>${esc(p.name)} <span class="note" style="font-weight:400">${esc(p.version)}</span></b><button class="btn red" data-unplug="${esc(p.folder)}" data-name="${esc(p.name)}">Uninstall</button></div>`).join(''):'<div class="note">None yet.</div>');
+  put('#plugcat',plugs.catalog.filter(p=>!q||(p.name+' '+p.about+' '+p.by).toLowerCase().includes(q)).map(p=>`<article class="mod"><h3>${esc(p.name)}</h3><div class="note">by ${esc(p.by)}${p.licence?', '+esc(p.licence)+' licence':''}</div><p style="display:block">${esc(p.about)}</p><div class="end">${p.easy?`<button class="btn ${p.have?'':'y'}" data-plug="${esc(p.id)}" data-name="${esc(p.name)}">${p.have?'Install newest again':'Install'}</button>`:'<span class="note">Download it on its page, then use Add a zip.</span>'}<button class="link" data-plugpage="${esc(p.id)}">Its page</button></div></article>`).join('')||'<div class="empty" style="grid-column:1/-1">No plugin matches that.</div>');
+}
+async function addPlug(file){
+  try{
+    const r=await fetch('/api/pluginupload?name='+encodeURIComponent(file.name),{method:'POST',headers:{'X-Token':TOKEN},body:file}),j=await r.json();if(!j.ok)throw Error(j.error);
+    if(!confirm(`Add ${j.name} to your server?\n\n${j.warn.length?'VedsNG Manager looked inside. This plugin '+j.warn.join(', and ')+'.':'VedsNG Manager looked inside and found nothing unusual. That is a quick look, not a guarantee.'}\n\nIt runs as a program on this PC. Only go on if you trust where it came from.`))return;
+    await api('plugininstall',{});toast('Installed. It runs from the next server start.');loadPlugs();
+  }catch(e){toast(e.message,true)}
+}
+async function loadChecks(){
+  try{const r=await api('checks');put('#checks',r.items.map(c=>`<div class="chk"><span style="color:var(--${c.ok?'green':c.ok===null?'muted':'red'});font-weight:700">${c.ok?'\u2713':c.ok===null?'-':'!'}</span><b>${esc(c.name)}</b><span class="${c.ok===false?'':'note'}">${esc(c.text)}</span></div>`).join(''))}catch(e){toast(e.message,true)}
+}
+async function loadLog(){
+  try{const r=await api(`log?which=${$('#lw').value}&q=${encodeURIComponent($('#lq').value)}&bad=${$('#lb').checked?1:0}`);const el=$('#logview');el.innerHTML=r.lines.length?r.lines.map(l=>`<div class="${/ERROR|FATAL|could not|failed/i.test(l)?'error':/WARN/.test(l)?'warn':'info'}">${esc(l)}</div>`).join(''):'<span class="note">Nothing to show.</span>';el.scrollTop=$('#lw').value==='config'?0:1e9}catch(e){toast(e.message,true)}
+}
+
+// ---------- BeamMP's colour codes
+const INK={0:'#000',1:'#00a',2:'#0a0',3:'#0aa',4:'#a00',5:'#a0a',6:'#fa0',7:'#aaa',8:'#555',9:'#55f',a:'#5f5',b:'#5ff',c:'#f55',d:'#f5f',e:'#ff5',f:'#fff'},INKNAME={0:'Black',1:'Dark blue',2:'Green',3:'Teal',4:'Dark red',5:'Purple',6:'Orange',7:'Grey',8:'Dark grey',9:'Blue',a:'Light green',b:'Light blue',c:'Red',d:'Pink',e:'Yellow',f:'White'};
+const strip=s=>s.replace(/\^[0-9a-flmnor]/g,'').replace(/\^p/g,' ');
+function paintText(s){let st={},o='';for(const x of s.split(/(\^[0-9a-flmnopr])/)){const c=x[1];if(x.length===2&&x[0]==='^'){if(c==='r')st={};else if(c==='p')o+='<br>';else if(c==='l')st.b='font-weight:700';else if(c==='o')st.i='font-style:italic';else if(c==='n'||c==='m')st.u='text-decoration:'+(c==='n'?'underline':'line-through');else if(c in INK)st.c='color:'+INK[c]}else if(x)o+=`<span style="${Object.values(st).join(';')}">${esc(x)}</span>`}return o}
+let inkIn=$('#form').elements.name;
+$('#inks').innerHTML=Object.keys(INK).map(k=>`<button class="sw" type="button" data-code="^${k}" style="background:${INK[k]}" aria-label="${INKNAME[k]}" title="${INKNAME[k]}"></button>`).join('')+[['l','B','Bold'],['o','I','Italic'],['n','U','Underline'],['m','S','Strike through'],['r','x','Back to normal']].map(([k,t,n])=>`<button class="sw" type="button" data-code="^${k}" aria-label="${n}" title="${n}">${t}</button>`).join('');
+const drawInk=()=>{const f=$('#form').elements;$('#inkshow').innerHTML=paintText(f.name.value)+(f.description.value?'<br><span style="font-size:.88rem">'+paintText(f.description.value)+'</span>':'')};
+for(const n of['name','description']){const i=$('#form').elements[n];i.addEventListener('focus',()=>inkIn=i);i.addEventListener('input',drawInk)}
+const HOOK={chat:'Chat',players:'Joins and leaves',cars:'Vehicles',mod:'Kicks, bans and mutes'};
+function drawHooks(){
+  if(!$('#hooks').children.length)$('#hooks').innerHTML=Object.entries(HOOK).map(([k,n])=>`<div class="line" data-hook="${k}"><b style="width:170px">${n}</b><input type="password" autocomplete="off" aria-label="Webhook address for ${n}"><button class="btn" type="button" data-hooksave="${k}">Save</button><button class="btn" type="button" data-hooktest="${k}">Test</button><button class="btn red" type="button" data-hookdel="${k}">Remove</button></div>`).join('');
+  for(const k in HOOK){const r=$(`[data-hook=${k}]`),on=S.hooks[k];r.querySelector('input').placeholder=on?'Saved. Paste a new one to replace it':'Paste a webhook address';r.querySelector('[data-hooktest]').hidden=r.querySelector('[data-hookdel]').hidden=!on}
+  $('#hookerr').textContent=S.hookError||'';
+}
+$$('.durs').forEach(s=>s.innerHTML=[[5,'5 minutes'],[15,'15 minutes'],[60,'1 hour'],[360,'6 hours'],[1440,'1 day'],[4320,'3 days'],[10080,'1 week'],[43200,'30 days'],[0,'For good']].map(([v,t])=>`<option value="${v}">${t}</option>`).join(''));
+$('#byname').elements.minutes.value='0';$('#whodur').value='60';
+$('#hours').innerHTML='<option value="-1">Leave it alone</option>'+Array.from({length:48},(_,i)=>`<option value="${i/2}">${String(i>>1).padStart(2,'0')}:${i%2?'30':'00'}</option>`).join('');
+function fillWorld(){
+  if(!C)return;const f=$('#world');fill(f,C.world);
+  const s=f.elements.hour,h=C.world.hour;if(!f.dataset.dirty)s.value=h<0?-1:Math.round(h*2)/2%24;   // a player with the right may have set 13:20 by chat
+}
+$('#rules').onsubmit=e=>{e.preventDefault();const f=e.target,r=read(f);r.votes.map.only=$$('[data-only]').filter(x=>x.checked).map(x=>x.dataset.only);run(e.submitter,async()=>{await api('rules',{rules:r});delete f.dataset.dirty;await loadC();fillRules()},'Rules saved')};
+$('#world').onsubmit=e=>{e.preventDefault();const f=e.target,b=read(f);b.hour=+b.hour;b.gravity=+b.gravity;run(e.submitter,async()=>{await api('world',b);delete f.dataset.dirty;await loadC()},'Saved')};
+$('#roleform').onsubmit=e=>{e.preventDefault();run(e.submitter,async()=>{await api('role',{...read(e.target),id:roleId});$('#roled').close();await loadC()},'Role saved')};
+$('#roledel').onclick=e=>{if(confirm('Delete this role? People who have it lose it.'))run(e.target,async()=>{await api('role',{id:roleId,delete:true});$('#roled').close();await loadC()})};
+$('#planform').onsubmit=e=>{e.preventDefault();const f=e.target,b=read(f);b.at=Math.floor(new Date(b.at)/1000);run(e.submitter,async()=>{await api('planned',b);f.reset();await loadC()},'Added')};
+$('#byname').onsubmit=e=>{e.preventDefault();const f=e.target,b=read(f),w=e.submitter.value,n=b.name.split('\n').filter(x=>x.trim()).length;if(w==='ban'&&!confirm(`Ban ${n} player${n>1?'s':''}?`))return;run(e.submitter,async()=>{await api('player',{what:w,on:true,name:b.name,reason:b.reason,minutes:+b.minutes});f.elements.name.value='';await loadC()},w==='ban'?'Banned':'Added to the whitelist')};
+$('#whorole').onchange=e=>run(null,async()=>{await api('player',{what:'role',name:whoName,role:e.target.value});await loadC()},'Role set');
+$('#pq').oninput=$('#psort').onchange=()=>C&&drawPlayers();$('#plugq').oninput=drawPlugs;
+$('#kindgo').onclick=()=>{const v=$('#kindadd').value.trim(),t=$('#rules').elements['vehicles.blocked'];if(v&&!t.value.split('\n').includes(v)){t.value=(t.value.trim()+'\n'+v).trim();$('#rules').dataset.dirty=1}$('#kindadd').value=''};
+$('#addplug').onclick=()=>$('#plugfile').click();$('#plugfile').onchange=e=>{if(e.target.files[0])addPlug(e.target.files[0]);e.target.value=''};
+$('#recheck').onclick=e=>run(e.target,loadChecks);$('#lr').onclick=$('#lw').onchange=$('#lb').onchange=()=>loadLog();let lt;$('#lq').oninput=()=>{clearTimeout(lt);lt=setTimeout(loadLog,300)};
+$('#copyrep').onclick=e=>run(e.target,async()=>{await navigator.clipboard.writeText((await api('report')).text)},'Report copied');
+$('#saverep').onclick=e=>run(e.target,()=>api('savereport',{}),'Saved in your Downloads');
+$('#countdown').onclick=e=>run(e.target,()=>api('count',{n:5}),'Counting down from 5');
+$('#ownmap').onsubmit=e=>{e.preventDefault();const f=e.target;run(e.submitter,async()=>{await api('settings',{ownMap:f.elements.path.value});f.reset();await poll();await loadMaps()},'Map set')};
+for(const on of[false,true])$(on?'#allon':'#alloff').onclick=e=>run(e.target,async()=>{const r=await api('toggleall',{on});await loadMine();loadMaps();const k=r.kept.map(x=>(lib.find(m=>m.file===x.file)||{title:x.file}).title+': '+x.why).join(' ');toast(`${r.n} mod${r.n===1?'':'s'} turned ${on?'on':'off'}. ${k}`,k)});
+// Steam friends
+let pals=[];
+async function steam(){
+  if($('#steamfind').disabled)return;
+  $('#steamfind').disabled=true;$('#steamlist').innerHTML='<span class="note">Looking for friends who are playing. This can take 15 seconds.</span>';
+  try{
+    await api('steam',{});let j;do{await new Promise(r=>setTimeout(r,500));j=await api('steam')}while(j.busy);
+    if(j.result.error)throw Error(j.result.error);
+    pals=j.result.friends.sort((a,b)=>!!b.server-!!a.server);
+    const on=pals.some(f=>f.server);
+    $('#steamlist').innerHTML=(on?'':`<p class="note" style="margin:0 0 10px">${pals.length?'No friend has a server you can join right now.':'None of your Steam friends are in BeamNG right now.'} Friends show up here when they have this app, their server and BeamNG running, and sharing turned on.</p>`)+pals.map((f,i)=>f.server?`<div class="pl"><b>${esc(f.server.name||f.name)}<span class="note" style="display:block;font-weight:400">${esc(f.name)}, ${esc(mapName(f.server.map))}, ${f.server.players} of ${f.server.max} players</span></b><button class="btn y" data-join="${i}">Join</button></div>`:`<div class="pl"><b>${esc(f.name)}</b><span class="note">In BeamNG, no server to join</span></div>`).join('');
+  }catch(e){$('#steamlist').innerHTML=`<span class="note" style="color:var(--orange)">${esc(e.message)}</span>`}
+  $('#steamfind').disabled=false;
+}
+async function join(f){
+  const a=f.server.address,[ip,port]=a.split(':');
+  $('#steamlist').innerHTML=`<p style="margin:0 0 10px"><b>Joining ${esc(f.server.name||f.name)}</b></p><div class="addr"><code>${esc(a)}</code><button class="btn" data-copy="${esc(a)}">Copy</button><span class="note">${S.launcher?'BeamMP is starting.':'You need BeamMP to play online.'} In the game, open Multiplayer, then Direct Connect. Use <b>${esc(ip)}</b> and port <b>${esc(port)}</b>.</span></div>${S.launcher?'':'<button class="btn y" data-online style="margin-top:12px">Get BeamMP</button>'}`;
+  if(S.launcher)await api('play',{});
+}
+$('#steamfind').onclick=steam;
+$('#steamshare').onchange=e=>run(e.target,()=>api('settings',{steamShare:e.target.checked}),e.target.checked?'Steam friends can join while you play':'Steam friends can no longer ask');
+$('#delall').onclick=e=>{if(lib.length&&confirm(`Remove all ${lib.length} mods from your server? The files go to the Recycle Bin.`))run(e.target,async()=>{await api('removeall',{});await loadMine();loadMaps()})};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if('join'in d)run(b,()=>join(pals[+d.join]));
+  else if('online'in d)run(b,()=>api(S.launcher?'play':'open',{what:'beammp'}));
+  else if('who'in d)openWho(d.who);
+  else if('close'in d)b.closest('dialog').close();
+  else if(d.do)doWho(b,d.do);
+  else if(d.unban)run(b,async()=>{await api('player',{what:'unban',id:d.unban});await loadC()},'Unbanned');
+  else if(d.pf){pf=d.pf;pick('#pfpick','pf',pf);if(C)drawPlayers()}
+  else if('role'in d)openRole(d.role);
+  else if(d.clear){if(confirm(`Clear all times of ${d.name}?`))run(b,async()=>{await api('event',{id:d.clear,clear:true});await loadC()})}
+  else if(d.unplan)run(b,async()=>{await api('planned',{id:d.unplan,delete:true});await loadC()});
+  else if(d.draw)startTool(d.draw);
+  else if(d.unit){unit=localStorage.unit=d.unit;pick('#unitpick','unit',unit)}
+  else if(d.speed){speed=+d.speed;pick('#speedpick','speed',d.speed)}
+  else if(d.zoom!==undefined)+d.zoom?zoom(+d.zoom):fit();
+  else if(d.evedit){const x=C.events.find(x=>x.id===d.evedit);startTool(x.kind,x)}
+  else if(d.evshow){const p=C.events.find(x=>x.id===d.evshow).points;V.x=p.reduce((a,q)=>a+q[0],0)/p.length;V.y=p.reduce((a,q)=>a+q[1],0)/p.length;V.z=Math.max(V.z,.6)}
+  else if(d.ev==='cancel')stopTool();
+  else if(d.ev==='undo'){E.points.pop();evPoints()}
+  else if(d.ev==='delete'){if(confirm('Delete this? Its times go too.'))run(b,async()=>{await api('event',{id:E.id,delete:true});stopTool();await loadC()})}
+  else if(d.plug){if(confirm(`Install ${d.name}? It comes from its makers' own page on GitHub and runs as a program on this PC.`))run(b,()=>api('plugin',{id:d.plug}))}
+  else if(d.plugpage)run(b,()=>api('pluginpage',{id:d.plugpage}));
+  else if(d.unplug){if(confirm(`Uninstall ${d.name}? Its folder, with its saved data, goes to the Recycle Bin.`))run(b,async()=>{await api('plugindel',{folder:d.unplug});await loadPlugs();loadMaps()})}
+  else if(d.code){const i=inkIn,s=i.selectionStart??i.value.length;i.setRangeText(d.code,s,i.selectionEnd??s,'end');i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))}
+  else if(d.hooksave||d.hookdel){const k=d.hooksave||d.hookdel,i=$(`[data-hook=${k}] input`);if(d.hooksave&&!i.value.trim())return toast('Paste a webhook address first.',true);if(d.hookdel&&!confirm('Stop sending this to Discord?'))return;run(b,async()=>{await api('hooks',{[k]:d.hookdel?'':i.value});i.value=''},d.hookdel?'Removed':'Saved. Press Test to try it.')}
+  else if(d.hooktest)run(b,()=>api('hooktest',{which:d.hooktest}),'Sent. Look in your Discord channel.');
+});
+pick('#unitpick','unit',unit);requestAnimationFrame(frame);setInterval(pollLive,500);
+go('server');poll().then(loadMaps).then(()=>S&&draw(0));setInterval(poll,1500);
+</script>
+</body>
+</html>
